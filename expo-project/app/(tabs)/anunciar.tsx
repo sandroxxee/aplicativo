@@ -3,6 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Image, Acti
 import { useRouter } from 'expo-router';
 import { Camera, Plus, Trash2, Check, ArrowRight } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
+import * as ImageManipulator from 'expo-image-manipulator';
 import { useAppStore } from '../../lib/store';
 import { useCriarAnuncio } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
@@ -31,6 +32,22 @@ export default function AnunciarScreen() {
   const [fotos, setFotos] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
 
+  const [processandoImagens, setProcessandoImagens] = useState(false);
+
+  const compressImage = async (uri: string): Promise<string> => {
+    try {
+      const result = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ resize: { width: 1200 } }],
+        { compress: 0.8, format: ImageManipulator.SaveFormat.JPEG }
+      );
+      return result.uri;
+    } catch (err) {
+      console.log('Erro ao comprimir imagem:', err);
+      return uri;
+    }
+  };
+
   const selecionarImagens = async () => {
     if (fotos.length >= 10) {
       Alert.alert('Limite atingido', 'Você pode enviar no máximo 10 fotos.');
@@ -46,13 +63,22 @@ export default function AnunciarScreen() {
     const resultado = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ImagePicker.MediaTypeOptions.Images,
       allowsMultipleSelection: true,
-      quality: 0.8,
+      quality: 0.9,
       selectionLimit: 10 - fotos.length,
     });
 
     if (!resultado.canceled && resultado.assets) {
-      const novasFotos = resultado.assets.map(asset => asset.uri);
-      setFotos([...fotos, ...novasFotos]);
+      setProcessandoImagens(true);
+      try {
+        const uris = resultado.assets.map(asset => asset.uri);
+        // Processa e otimiza todas as fotos em paralelo
+        const processadas = await Promise.all(uris.map(uri => compressImage(uri)));
+        setFotos([...fotos, ...processadas]);
+      } catch (err) {
+        Alert.alert('Erro', 'Ocorreu um erro ao otimizar as fotos selecionadas.');
+      } finally {
+        setProcessandoImagens(false);
+      }
     }
   };
 
@@ -166,10 +192,17 @@ export default function AnunciarScreen() {
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row">
             <TouchableOpacity
               onPress={selecionarImagens}
+              disabled={processandoImagens}
               className="w-24 h-24 bg-blue-50/50 border border-dashed border-blue-200 rounded-xl justify-center items-center mr-3"
             >
-              <Camera size={24} color="#1877f2" />
-              <Text className="text-[10px] font-bold text-blue-600 mt-1">Adicionar</Text>
+              {processandoImagens ? (
+                <ActivityIndicator size="small" color="#1877f2" />
+              ) : (
+                <>
+                  <Camera size={24} color="#1877f2" />
+                  <Text className="text-[10px] font-bold text-blue-600 mt-1">Adicionar</Text>
+                </>
+              )}
             </TouchableOpacity>
 
             {fotos.map((uri, idx) => (
