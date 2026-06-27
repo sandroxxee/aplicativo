@@ -32,21 +32,26 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
     }
   };
 
+  const CARD_LABELS: Record<string, string> = {
+    caminhao: '🚛 Caminhão', cavalo_mecanico: '🏍️ Cavalo', van: '🚐 Van', pickup: '🛻 Pickup',
+    carreta: '📦 Carreta', graneleira: '🌾 Graneleira', cacamba: '⛏️ Caçamba', bau: '📋 Baú', bitrem: '🔗 Bitrem',
+    pneus: '🛞 Pneus', rodas: '⚙️ Rodas', motores: '🔧 Motor', cabines: '🪟 Cabine', lonas: '🏗️ Lona', pecas_reposicao: '🔩 Reposição',
+    oficina: '🔨 Oficina', guincho: '🚨 Guincho', autopecas: '🏪 Autopeça',
+    vagas: '💼 Vaga', fretes: '📋 Frete'
+  };
+
+  const VEICULOS = ['caminhao', 'cavalo_mecanico', 'van', 'pickup'];
+  const IMPLEMENTOS = ['carreta', 'graneleira', 'cacamba', 'bau', 'bitrem'];
+  const PECAS_CATS = ['pneus', 'rodas', 'motores', 'cabines', 'lonas', 'pecas_reposicao'];
+  const SERVICOS_CATS = ['oficina', 'guincho', 'autopecas'];
+
   const getCategoryStyle = (cat: string) => {
-    switch (cat.toLowerCase()) {
-      case 'caminhao':
-        return { bg: 'bg-blue-600', text: 'text-white' };
-      case 'carreta':
-        return { bg: 'bg-purple-600', text: 'text-white' };
-      case 'pecas':
-        return { bg: 'bg-amber-500', text: 'text-white' };
-      case 'servicos':
-        return { bg: 'bg-emerald-600', text: 'text-white' };
-      case 'vagas':
-        return { bg: 'bg-indigo-600', text: 'text-white' };
-      default:
-        return { bg: 'bg-slate-600', text: 'text-white' };
-    }
+    if (VEICULOS.includes(cat)) return { bg: 'bg-blue-600', text: 'text-white' };
+    if (IMPLEMENTOS.includes(cat)) return { bg: 'bg-purple-600', text: 'text-white' };
+    if (PECAS_CATS.includes(cat)) return { bg: 'bg-amber-500', text: 'text-white' };
+    if (SERVICOS_CATS.includes(cat)) return { bg: 'bg-emerald-600', text: 'text-white' };
+    if (cat === 'vagas' || cat === 'fretes') return { bg: 'bg-indigo-600', text: 'text-white' };
+    return { bg: 'bg-slate-600', text: 'text-white' };
   };
 
   const catStyle = getCategoryStyle(anuncio.categoria);
@@ -87,7 +92,7 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
 
         {/* Badge Categoria */}
         <View className={`absolute bottom-3.5 left-3.5 ${catStyle.bg} px-3 py-1 rounded-full shadow-md`}>
-          <Text className={`text-[8px] font-black uppercase tracking-widest ${catStyle.text}`}>{anuncio.categoria === 'caminhao' ? 'Caminhão' : anuncio.categoria === 'carreta' ? 'Carreta' : anuncio.categoria === 'pecas' ? 'Peça' : anuncio.categoria === 'servicos' ? 'Serviço' : 'Vaga'}</Text>
+          <Text className={`text-[8px] font-black uppercase tracking-widest ${catStyle.text}`}>{CARD_LABELS[anuncio.categoria] || anuncio.categoria}</Text>
         </View>
 
         {/* Ações Rápidas */}

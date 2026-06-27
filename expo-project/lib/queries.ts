@@ -13,7 +13,7 @@ export interface Anuncio {
   cor: string;
   motor: string;
   cambio: string;
-  categoria: string; // caminhao, carreta, pecas, servicos, vagas
+  categoria: string; // veículos: caminhao, cavalo_mecanico, van, pickup | implementos: carreta, graneleira, cacamba, bau, bitrem | peças: pneus, rodas, motores, cabines, lonas, pecas_reposicao | serviços: oficina, guincho, autopecas | vagas, fretes
   estado: string;
   cidade: string;
   status: 'pending' | 'approved' | 'expired' | 'rejected';

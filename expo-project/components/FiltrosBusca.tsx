@@ -3,16 +3,37 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal } from 'reac
 import { Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useAppStore } from '../lib/store';
 
-const CATEGORIAS = ['caminhao', 'carreta', 'pecas', 'servicos', 'vagas'];
+const CATEGORIAS = [
+  'caminhao', 'cavalo_mecanico', 'van', 'pickup',
+  'carreta', 'graneleira', 'cacamba', 'bau', 'bitrem',
+  'pneus', 'rodas', 'motores', 'cabines', 'lonas', 'pecas_reposicao',
+  'oficina', 'guincho', 'autopecas',
+  'vagas', 'fretes'
+];
 const CATEGORIA_LABELS: Record<string, string> = {
-  caminhao: 'Caminhões',
-  carreta: 'Carretas',
-  pecas: 'Peças',
-  servicos: 'Serviços',
-  vagas: 'Vagas/Empregos'
+  caminhao: '🚛 Caminhões',
+  cavalo_mecanico: '🏍️ Cavalos',
+  van: '🚐 Vans',
+  pickup: '🛻 Pickups',
+  carreta: '📦 Carretas',
+  graneleira: '🌾 Graneleiras',
+  cacamba: '⛏️ Caçambas',
+  bau: '📋 Baús',
+  bitrem: '🔗 Bitrens',
+  pneus: '🛞 Pneus',
+  rodas: '⚙️ Rodas',
+  motores: '🔧 Motores',
+  cabines: '🪟 Cabines',
+  lonas: '🏗️ Lonas',
+  pecas_reposicao: '🔩 Reposição',
+  oficina: '🔨 Oficinas',
+  guincho: '🚨 Guinchos',
+  autopecas: '🏪 Autopeças',
+  vagas: '💼 Vagas',
+  fretes: '📋 Fretes'
 };
-const ESTADOS = ['SP', 'PR', 'SC', 'RS', 'MG', 'RJ', 'GO', 'BA'];
-const MARCAS = ['Scania', 'Volvo', 'Mercedes-Benz', 'MAN', 'DAF', 'Iveco', 'Volkswagen', 'Ford'];
+const ESTADOS = ['SP', 'PR', 'SC', 'RS', 'MG', 'RJ', 'GO', 'BA', 'MT', 'MS', 'TO', 'PA', 'MA', 'PI', 'CE', 'RN', 'PB', 'PE', 'AL', 'SE', 'ES', 'DF', 'RO', 'AC', 'AM', 'RR', 'AP'];
+const MARCAS = ['Scania', 'Volvo', 'Mercedes-Benz', 'MAN', 'DAF', 'Iveco', 'Volkswagen', 'Ford', 'Toyota', 'Hyundai', 'Fiat', 'Renault'];
 
 export const FiltrosBusca: React.FC = () => {
   const { filters, setFilters, resetFilters } = useAppStore();

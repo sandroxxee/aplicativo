@@ -8,15 +8,40 @@ import { useAppStore } from '../../lib/store';
 import { useCriarAnuncio, useMeusAnuncios } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 
-const CATEGORIAS = ['caminhao', 'carreta', 'pecas', 'servicos', 'vagas'];
+const CATEGORIAS = [
+  'caminhao', 'cavalo_mecanico', 'van', 'pickup',
+  'carreta', 'graneleira', 'cacamba', 'bau', 'bitrem',
+  'pneus', 'rodas', 'motores', 'cabines', 'lonas', 'pecas_reposicao',
+  'oficina', 'guincho', 'autopecas',
+  'vagas', 'fretes'
+];
 const CATEGORIA_LABELS: Record<string, string> = {
-  caminhao: 'Caminhão',
-  carreta: 'Carreta',
-  pecas: 'Peças',
-  servicos: 'Serviço',
-  vagas: 'Vagas/Frete'
+  caminhao: '🚛 Caminhão',
+  cavalo_mecanico: '🏍️ Cavalo Mecânico',
+  van: '🚐 Van',
+  pickup: '🛻 Pickup',
+  carreta: '📦 Carreta',
+  graneleira: '🌾 Graneleira',
+  cacamba: '⛏️ Caçamba',
+  bau: '📋 Baú',
+  bitrem: '🔗 Bitrem',
+  pneus: '🛞 Pneus',
+  rodas: '⚙️ Rodas',
+  motores: '🔧 Motor',
+  cabines: '🪟 Cabine',
+  lonas: '🏗️ Lona',
+  pecas_reposicao: '🔩 Peça de Reposição',
+  oficina: '🔨 Oficina',
+  guincho: '🚨 Guincho',
+  autopecas: '🏪 Autopeça',
+  vagas: '💼 Vaga de Emprego',
+  fretes: '📋 Frete / Carga'
 };
-const MARCAS = ['Scania', 'Volvo', 'Mercedes-Benz', 'MAN', 'DAF', 'Iveco', 'Volkswagen', 'Ford'];
+const VEICULOS = ['caminhao', 'cavalo_mecanico', 'van', 'pickup'];
+const IMPLEMENTOS = ['carreta', 'graneleira', 'cacamba', 'bau', 'bitrem'];
+const PECAS = ['pneus', 'rodas', 'motores', 'cabines', 'lonas', 'pecas_reposicao'];
+const SERVICOS = ['oficina', 'guincho', 'autopecas'];
+const MARCAS = ['Scania', 'Volvo', 'Mercedes-Benz', 'MAN', 'DAF', 'Iveco', 'Volkswagen', 'Ford', 'Toyota', 'Hyundai', 'Fiat', 'Renault'];
 
 export default function AnunciarScreen() {
   const router = useRouter();
@@ -159,7 +184,7 @@ export default function AnunciarScreen() {
       return;
     }
 
-    const isVeh = categoria === 'caminhao' || categoria === 'carreta';
+    const isVeh = VEICULOS.includes(categoria) || IMPLEMENTOS.includes(categoria);
 
     if (isVeh) {
       if (!categoria || !marca || !modelo || !ano || !preco || !estado || !cidade || !telefone) {
@@ -183,7 +208,7 @@ export default function AnunciarScreen() {
         titulo: isVeh ? `${marca} ${modelo} ${ano}` : `${modelo}`,
         descricao,
         preco: parseFloat(preco),
-        marca: isVeh ? marca : (CATEGORIA_LABELS[categoria] || 'Outros'),
+        marca: isVeh ? marca : (CATEGORIA_LABELS[categoria]?.replace(/^[^\w]+/, '').trim() || 'Outros'),
         modelo,
         ano: ano ? parseInt(ano) : new Date().getFullYear(),
         km: km ? parseInt(km) : 0,
@@ -196,9 +221,9 @@ export default function AnunciarScreen() {
         fotos: fotosUrls,
         telefone_whatsapp: telefone,
         user_id: user.id,
-        condicao: categoria === 'pecas' ? condicao : undefined,
-        compatibilidade: categoria === 'pecas' ? compatibilidade : undefined,
-        requisitos: categoria === 'vagas' ? requisitos : undefined,
+        condicao: PECAS.includes(categoria) ? condicao : undefined,
+        compatibilidade: PECAS.includes(categoria) ? compatibilidade : undefined,
+        requisitos: (categoria === 'vagas' || categoria === 'fretes') ? requisitos : undefined,
       });
 
       Alert.alert(
@@ -297,7 +322,7 @@ export default function AnunciarScreen() {
           </View>
 
           {/* Marca e Modelo (Veículos) */}
-          {(categoria === 'caminhao' || categoria === 'carreta') && (
+          {(VEICULOS.includes(categoria) || IMPLEMENTOS.includes(categoria)) && (
             <>
               <View className="flex-row space-x-3">
                 <View className="flex-1">
@@ -358,7 +383,7 @@ export default function AnunciarScreen() {
           )}
 
           {/* Peças e Acessórios */}
-          {categoria === 'pecas' && (
+          {PECAS.includes(categoria) && (
             <>
               <View>
                 <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Título / Nome da Peça *</Text>
@@ -408,7 +433,7 @@ export default function AnunciarScreen() {
           )}
 
           {/* Serviços */}
-          {categoria === 'servicos' && (
+          {SERVICOS.includes(categoria) && (
             <View>
               <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Título do Serviço *</Text>
               <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
@@ -424,7 +449,7 @@ export default function AnunciarScreen() {
           )}
 
           {/* Vagas / Empregos */}
-          {categoria === 'vagas' && (
+          {(categoria === 'vagas' || categoria === 'fretes') && (
             <>
               <View>
                 <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Cargo da Vaga / Serviço de Carga *</Text>
@@ -457,7 +482,7 @@ export default function AnunciarScreen() {
           {/* Preço (Todos) */}
           <View>
             <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">
-              {categoria === 'vagas' ? 'Salário Oferecido (R$) *' : 'Preço / Valor (R$) *'}
+              {categoria === 'vagas' ? 'Salário Oferecido (R$) *' : categoria === 'fretes' ? 'Valor do Frete (R$) *' : 'Preço / Valor (R$) *'}
             </Text>
             <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
               <TextInput
@@ -473,7 +498,7 @@ export default function AnunciarScreen() {
         </View>
 
         {/* Informações Mecânicas/Ficha (Somente Veículos) */}
-        {(categoria === 'caminhao' || categoria === 'carreta') && (
+        {(VEICULOS.includes(categoria) || IMPLEMENTOS.includes(categoria)) && (
           <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm space-y-4">
             <Text className="text-xs font-black text-slate-900 border-b border-slate-50 pb-2.5">Especificações Técnicas</Text>
 
