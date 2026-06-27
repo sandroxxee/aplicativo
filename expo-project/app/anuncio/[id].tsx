@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, Share, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, MapPin, Heart, Share2, Calendar, Gauge, Shield, Hammer } from 'lucide-react-native';
@@ -6,6 +6,9 @@ import { useAnuncio } from '../../lib/queries';
 import { useAppStore } from '../../lib/store';
 import { GaleriaFotos } from '../../components/GaleriaFotos';
 import { BotaoWhatsApp } from '../../components/BotaoWhatsApp';
+import * as FileSystem from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
+import * as Clipboard from 'expo-clipboard';
 
 export default function AnuncioDetalheScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -23,15 +26,107 @@ export default function AnuncioDetalheScreen() {
     });
   };
 
-  const handleShare = async () => {
+  const [sharingPhoto, setSharingPhoto] = useState(false);
+
+  const shareLink = async () => {
     if (!anuncio) return;
     try {
       await Share.share({
-        message: `Confira este caminhão no Caminhões à Venda: ${anuncio.marca} ${anuncio.modelo} ${anuncio.ano} por ${formatPrice(anuncio.preco)}. Acesse: caminhoesavenda.com/anuncio/${anuncio.id}`,
+        message: `Confira este caminhão no Caminhões à Venda: ${anuncio.marca} ${anuncio.modelo} ${anuncio.ano} por ${formatPrice(anuncio.preco)}. Acesse: https://www.caminhoesavenda.com/anuncio/${anuncio.id}`,
       });
     } catch (error) {
-      console.log('Erro ao compartilhar', error);
+      console.log('Erro ao compartilhar link', error);
     }
+  };
+
+  const copyWhatsAppTemplate = async () => {
+    if (!anuncio) return;
+    const cleanPhone = (anuncio.telefone_whatsapp || '').replace(/\D/g, '');
+    const waLink = `https://wa.me/55${cleanPhone}`;
+    
+    const message = `🔥 *OPORTUNIDADE DE VENDA* 🔥
+   
+🚛 *${anuncio.marca.toUpperCase()} ${anuncio.modelo.toUpperCase()}*
+
+💰 *Preço:* ${formatPrice(anuncio.preco)}
+📅 *Ano:* ${anuncio.ano}
+🛣️ *Km:* ${anuncio.km === 0 ? 'Zero km' : `${anuncio.km.toLocaleString('pt-BR')} km`}
+⚙️ *Câmbio:* ${anuncio.cambio || 'Automático'}
+📍 *Local:* ${anuncio.cidade} - ${anuncio.estado}
+
+📝 *Descrição:*
+${anuncio.descricao || 'Veículo em excelente estado de conservação, pronto para trabalhar!'}
+
+💬 *Falar direto no WhatsApp:*
+👉 ${waLink}
+
+🔍 *Confira mais fotos no app:*
+🔗 https://www.caminhoesavenda.com/anuncio/${anuncio.id}
+
+Divulgado via *Caminhões à Venda Mobile* 🌐`;
+
+    try {
+      await Clipboard.setStringAsync(message);
+      Alert.alert("Sucesso! 🎉", "Ficha formatada copiada para a área de transferência. Agora é só colar nos grupos de WhatsApp!");
+    } catch (error) {
+      console.log('Erro ao copiar ficha', error);
+      Alert.alert("Erro", "Não foi possível copiar a ficha.");
+    }
+  };
+
+  const sharePhoto = async () => {
+    if (!anuncio) return;
+    if (!anuncio.fotos || anuncio.fotos.length === 0) {
+      Alert.alert("Erro", "Este anúncio não possui fotos para compartilhar.");
+      return;
+    }
+    
+    setSharingPhoto(true);
+    try {
+      const imageUrl = anuncio.fotos[0];
+      const filename = `anuncio_${anuncio.id}_photo.jpg`;
+      const localUri = `${FileSystem.cacheDirectory}${filename}`;
+      
+      const { uri } = await FileSystem.downloadAsync(imageUrl, localUri);
+      
+      await Sharing.shareAsync(uri, {
+        mimeType: 'image/jpeg',
+        dialogTitle: `Compartilhar foto do ${anuncio.modelo}`,
+        UTI: 'public.jpeg'
+      });
+    } catch (error) {
+      console.log('Erro ao compartilhar foto', error);
+      Alert.alert("Erro", "Ocorreu um erro ao baixar e compartilhar a foto do veículo.");
+    } finally {
+      setSharingPhoto(false);
+    }
+  };
+
+  const handleShare = () => {
+    if (!anuncio) return;
+    
+    Alert.alert(
+      "Compartilhar Veículo",
+      "Escolha como deseja divulgar este anúncio:",
+      [
+        {
+          text: "🔗 Compartilhar Link do Anúncio",
+          onPress: shareLink
+        },
+        {
+          text: "📋 Copiar Ficha para WhatsApp",
+          onPress: copyWhatsAppTemplate
+        },
+        {
+          text: "📸 Compartilhar Foto do Veículo",
+          onPress: sharePhoto
+        },
+        {
+          text: "Cancelar",
+          style: "cancel"
+        }
+      ]
+    );
   };
 
   const notifySellerInterest = async () => {
@@ -64,6 +159,12 @@ export default function AnuncioDetalheScreen() {
 
   return (
     <View className="flex-1 bg-slate-50">
+      {sharingPhoto && (
+        <View className="absolute inset-0 bg-slate-900/60 z-50 justify-center items-center">
+          <ActivityIndicator size="large" color="#ffffff" />
+          <Text className="text-white font-bold text-xs mt-3">Baixando imagem de alta qualidade...</Text>
+        </View>
+      )}
       {/* Botões do Topo Flutuantes (caso queira customizar) */}
       <View className="absolute top-12 left-4 right-4 z-10 flex-row justify-between">
         <TouchableOpacity
