@@ -44,18 +44,18 @@ export default function FeedScreen() {
   return (
     <View className="flex-1 bg-slate-50">
       {/* Cabeçalho do App */}
-      <View className="bg-white pt-12 pb-3.5 px-5 flex-row justify-between items-center border-b border-slate-100">
+      <View className="bg-white pt-12 pb-4 px-5 flex-row justify-between items-center border-b border-slate-100/50 shadow-sm shadow-slate-100/10">
         <View>
-          <Text className="text-[9px] font-black text-blue-600 uppercase tracking-widest">Olá, parceiro da estrada! 🚛</Text>
-          <Text className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">Caminhões à Venda</Text>
+          <Text className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Parceiro da estrada! 🚛</Text>
+          <Text className="text-xl font-black text-slate-900 tracking-tight mt-0.5">Caminhões à Venda</Text>
         </View>
         <TouchableOpacity
-          activeOpacity={0.8}
+          activeOpacity={0.9}
           onPress={() => router.push('/(tabs)/anunciar')}
-          className="bg-blue-600 px-4 py-2.5 rounded-2xl flex-row items-center space-x-1.5 shadow-md shadow-blue-500/20 active:bg-blue-700"
+          className="bg-blue-600 px-4 py-2.5 rounded-2xl flex-row items-center space-x-1.5 shadow-md shadow-blue-500/25 active:scale-95 transition-all"
         >
-          <PlusCircle size={15} color="#ffffff" />
-          <Text className="text-white text-xs font-black uppercase tracking-wider">Vender</Text>
+          <PlusCircle size={14} color="#ffffff" />
+          <Text className="text-white text-[10px] font-black uppercase tracking-wider">Vender</Text>
         </TouchableOpacity>
       </View>
 

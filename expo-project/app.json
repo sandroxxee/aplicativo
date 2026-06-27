@@ -44,7 +44,13 @@
     ],
     "scheme": "caminhoesavenda",
     "extra": {
-      "router": {}
-    }
+      "router": {
+        "origin": false
+      },
+      "eas": {
+        "projectId": "be3e4dc7-82ec-4869-80f2-1c4dbc18cc09"
+      }
+    },
+    "owner": "caminhoesavenda"
   }
 }

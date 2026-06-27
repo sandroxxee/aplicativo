@@ -36,7 +36,7 @@ export default function RecuperarSenhaScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1 }} className="bg-slate-50 justify-center px-6 py-12">
+    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} className="bg-slate-50 px-6 py-12">
       <TouchableOpacity
         onPress={() => router.back()}
         className="absolute top-12 left-6 flex-row items-center space-x-1 py-2 px-3 bg-white border border-slate-100 rounded-lg shadow-sm"

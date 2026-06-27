@@ -52,7 +52,7 @@ export default function CadastroScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1 }} className="bg-slate-50 justify-center px-6 py-12">
+    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} className="bg-slate-50 px-6 py-12">
       <View className="items-center mb-6">
         <Text className="text-2xl font-black text-slate-800 tracking-tight">Criar Nova Conta</Text>
         <Text className="text-slate-500 font-medium text-sm mt-1">Anuncie e compre com total segurança</Text>

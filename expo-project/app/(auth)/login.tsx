@@ -54,7 +54,7 @@ export default function LoginScreen() {
   };
 
   return (
-    <ScrollView contentContainerStyle={{ flexGrow: 1 }} className="bg-slate-50 justify-center px-6 py-12">
+    <ScrollView contentContainerStyle={{ flexGrow: 1, justifyContent: 'center' }} className="bg-slate-50 px-6 py-12">
       <View className="items-center mb-8">
         <Text className="text-3xl font-black text-blue-600 tracking-tight">Caminhões à Venda</Text>
         <Text className="text-slate-500 font-medium text-sm mt-1">O seu marketplace de transporte pesado</Text>

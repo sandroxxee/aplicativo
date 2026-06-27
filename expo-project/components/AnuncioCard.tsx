@@ -34,14 +34,16 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
 
   const getCategoryStyle = (cat: string) => {
     switch (cat.toLowerCase()) {
-      case 'truck':
+      case 'caminhao':
         return { bg: 'bg-blue-600', text: 'text-white' };
       case 'carreta':
         return { bg: 'bg-purple-600', text: 'text-white' };
-      case 'bitruck':
+      case 'pecas':
+        return { bg: 'bg-amber-500', text: 'text-white' };
+      case 'servicos':
+        return { bg: 'bg-emerald-600', text: 'text-white' };
+      case 'vagas':
         return { bg: 'bg-indigo-600', text: 'text-white' };
-      case 'implemento':
-        return { bg: 'bg-amber-600', text: 'text-white' };
       default:
         return { bg: 'bg-slate-600', text: 'text-white' };
     }
@@ -50,18 +52,18 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
   const catStyle = getCategoryStyle(anuncio.categoria);
 
   const cardBorderClass = anuncio.destaque 
-    ? "border-amber-400/80 bg-amber-50/5 shadow-md shadow-amber-500/10" 
-    : "border-slate-100/70 shadow-md shadow-slate-200/50";
+    ? "border-amber-400 bg-amber-50/5 shadow-xl shadow-amber-500/5" 
+    : "border-slate-100/60 shadow-lg shadow-slate-100/50";
 
   return (
     <TouchableOpacity
-      activeOpacity={0.9}
+      activeOpacity={0.95}
       onPress={onPress}
-      className={`bg-white rounded-3xl overflow-hidden mb-5 border ${cardBorderClass}`}
+      className={`bg-white rounded-3xl overflow-hidden mb-5 border ${cardBorderClass} active:scale-[0.99] transition-all duration-200`}
       accessibilityLabel={`Anúncio de ${anuncio.marca} ${anuncio.modelo}, preço: ${formatPrice(anuncio.preco)}`}
     >
       {/* Imagem do veículo */}
-      <View className="relative h-52 w-full bg-slate-100">
+      <View className="relative h-56 w-full bg-slate-100">
         <Image
           source={{ uri: anuncio.fotos[0] || 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80' }}
           className="h-full w-full object-cover"
@@ -72,20 +74,20 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
         <View className="absolute top-3.5 left-3.5 flex-row space-x-1.5">
           {anuncio.verificado && (
             <View className="bg-blue-600 px-3 py-1 rounded-full shadow-md flex-row items-center space-x-1">
-              <ShieldCheck size={11} color="#ffffff" />
-              <Text className="text-[9px] font-black text-white uppercase tracking-widest">Verificado</Text>
+              <ShieldCheck size={10} color="#ffffff" />
+              <Text className="text-[8px] font-black text-white uppercase tracking-widest">Verificado</Text>
             </View>
           )}
           {anuncio.destaque && (
             <View className="bg-amber-500 px-3 py-1 rounded-full shadow-md">
-              <Text className="text-[9px] font-black text-white uppercase tracking-widest">🌟 Destaque</Text>
+              <Text className="text-[8px] font-black text-white uppercase tracking-widest">🌟 Destaque</Text>
             </View>
           )}
         </View>
 
         {/* Badge Categoria */}
-        <View className={`absolute bottom-3.5 left-3.5 ${catStyle.bg} px-3 py-1 rounded-lg shadow-sm`}>
-          <Text className={`text-[9px] font-extrabold uppercase tracking-widest ${catStyle.text}`}>{anuncio.categoria}</Text>
+        <View className={`absolute bottom-3.5 left-3.5 ${catStyle.bg} px-3 py-1 rounded-full shadow-md`}>
+          <Text className={`text-[8px] font-black uppercase tracking-widest ${catStyle.text}`}>{anuncio.categoria === 'caminhao' ? 'Caminhão' : anuncio.categoria === 'carreta' ? 'Carreta' : anuncio.categoria === 'pecas' ? 'Peça' : anuncio.categoria === 'servicos' ? 'Serviço' : 'Vaga'}</Text>
         </View>
 
         {/* Ações Rápidas */}
@@ -96,18 +98,18 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
               e.stopPropagation();
               toggleFavorite(anuncio.id);
             }}
-            className="w-10 h-10 bg-white/95 rounded-full items-center justify-center shadow-md active:scale-95 transition-all"
+            className="w-9 h-9 bg-white/95 rounded-full items-center justify-center shadow-md active:scale-90 transition-all"
           >
-            <Heart size={18} color={isFavorite ? '#f43f5e' : '#64748b'} fill={isFavorite ? '#f43f5e' : 'none'} />
+            <Heart size={16} color={isFavorite ? '#f43f5e' : '#64748b'} fill={isFavorite ? '#f43f5e' : 'none'} />
           </TouchableOpacity>
         </View>
       </View>
 
       {/* Conteúdo */}
-      <View className="p-4.5">
+      <View className="p-4">
         <View className="flex-row justify-between items-start">
-          <View className="flex-1 mr-2">
-            <Text className="text-[10px] font-black text-blue-600 uppercase tracking-widest">
+          <View className="flex-1">
+            <Text className="text-[9px] font-black text-blue-600 uppercase tracking-widest">
               {anuncio.marca}
             </Text>
             <Text className="text-base font-black text-slate-800 tracking-tight mt-0.5 leading-snug" numberOfLines={1}>
@@ -118,31 +120,31 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
 
         {/* Atributos: Ano, KM e Localização com Tags */}
         <View className="flex-row flex-wrap gap-1.5 mt-3">
-          <View className="flex-row items-center space-x-1 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg">
-            <Calendar size={11} color="#64748b" />
-            <Text className="text-[10px] text-slate-500 font-extrabold">{anuncio.ano}</Text>
+          <View className="flex-row items-center space-x-1 bg-slate-50 px-2.5 py-1 rounded-xl">
+            <Calendar size={11} color="#3b82f6" />
+            <Text className="text-[9px] text-slate-500 font-extrabold">{anuncio.ano}</Text>
           </View>
           
-          <View className="flex-row items-center space-x-1 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg">
-            <Gauge size={11} color="#64748b" />
-            <Text className="text-[10px] text-slate-500 font-extrabold">
+          <View className="flex-row items-center space-x-1 bg-slate-50 px-2.5 py-1 rounded-xl">
+            <Gauge size={11} color="#10b981" />
+            <Text className="text-[9px] text-slate-500 font-extrabold">
               {anuncio.km === 0 ? 'Zero KM' : `${anuncio.km.toLocaleString('pt-BR')} km`}
             </Text>
           </View>
 
-          <View className="flex-row items-center space-x-1 bg-slate-50 border border-slate-100 px-2.5 py-1 rounded-lg max-w-[150px]">
-            <MapPin size={11} color="#64748b" />
-            <Text className="text-[10px] text-slate-500 font-extrabold truncate" numberOfLines={1}>
+          <View className="flex-row items-center space-x-1 bg-slate-50 px-2.5 py-1 rounded-xl max-w-[150px]">
+            <MapPin size={11} color="#f43f5e" />
+            <Text className="text-[9px] text-slate-500 font-extrabold truncate" numberOfLines={1}>
               {anuncio.cidade} - {anuncio.estado}
             </Text>
           </View>
         </View>
 
         {/* Preço e Compartilhar */}
-        <View className="flex-row justify-between items-center mt-4 pt-3.5 border-t border-slate-100">
+        <View className="flex-row justify-between items-center mt-4 pt-3 border-t border-slate-100">
           <View>
-            <Text className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Valor do veículo</Text>
-            <Text className="text-xl font-black text-slate-900 tracking-tight mt-0.5">
+            <Text className="text-[8px] font-black text-slate-400 uppercase tracking-widest">Valor do veículo</Text>
+            <Text className="text-lg font-black text-blue-600 tracking-tight">
               {formatPrice(anuncio.preco)}
             </Text>
           </View>
@@ -150,9 +152,9 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
           <TouchableOpacity
             activeOpacity={0.7}
             onPress={handleShare}
-            className="w-9 h-9 rounded-xl bg-slate-50 border border-slate-100 items-center justify-center active:bg-slate-100"
+            className="w-9 h-9 rounded-2xl bg-blue-50/30 border border-blue-100/30 items-center justify-center active:bg-blue-50"
           >
-            <Share2 size={15} color="#475569" />
+            <Share2 size={14} color="#1877f2" />
           </TouchableOpacity>
         </View>
       </View>

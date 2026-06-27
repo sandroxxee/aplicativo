@@ -50,11 +50,11 @@ export const FiltrosBusca: React.FC = () => {
   };
 
   return (
-    <View className="px-5 pb-4 bg-white border-b border-slate-100/80">
+    <View className="px-5 pb-4 bg-white border-b border-slate-100/50 shadow-sm shadow-slate-100/30">
       {/* Barra de Busca Principal */}
-      <View className="flex-row space-x-2.5 items-center mt-2.5">
-        <View className="flex-1 flex-row bg-slate-50 border border-slate-200/50 rounded-2xl px-4 py-2.5 items-center space-x-2.5">
-          <Search size={16} color="#94a3b8" />
+      <View className="flex-row space-x-2.5 items-center mt-3">
+        <View className="flex-1 flex-row bg-slate-100/55 rounded-2xl px-4 py-3 items-center space-x-2.5">
+          <Search size={15} color="#64748b" />
           <TextInput
             value={localSearch}
             onChangeText={handleSearchChange}
@@ -72,15 +72,15 @@ export const FiltrosBusca: React.FC = () => {
         <TouchableOpacity
           activeOpacity={0.8}
           onPress={() => setModalVisible(true)}
-          className={`h-[46px] w-[46px] rounded-2xl justify-center items-center shadow-sm ${
-            countActiveFilters() > 0 ? 'bg-blue-600 shadow-md shadow-blue-500/25' : 'bg-slate-50 border border-slate-200/50'
+          className={`h-[48px] w-[48px] rounded-2xl justify-center items-center shadow-md ${
+            countActiveFilters() > 0 ? 'bg-blue-600 shadow-md shadow-blue-500/20' : 'bg-slate-100/55'
           }`}
         >
           <View className="relative">
-            <SlidersHorizontal size={16} color={countActiveFilters() > 0 ? '#ffffff' : '#475569'} />
+            <SlidersHorizontal size={15} color={countActiveFilters() > 0 ? '#ffffff' : '#64748b'} />
             {countActiveFilters() > 0 && (
-              <View className="absolute -top-1.5 -right-1.5 bg-red-500 w-4 h-4 rounded-full items-center justify-center border border-white">
-                <Text className="text-[9px] font-black text-white leading-none">{countActiveFilters()}</Text>
+              <View className="absolute -top-2.5 -right-2.5 bg-red-500 w-4 h-4 rounded-full items-center justify-center border-2 border-white">
+                <Text className="text-[8px] font-black text-white leading-none">{countActiveFilters()}</Text>
               </View>
             )}
           </View>
@@ -101,13 +101,13 @@ export const FiltrosBusca: React.FC = () => {
               activeOpacity={0.8}
               key={cat}
               onPress={() => selectCategoria(cat)}
-              className={`mr-2.5 px-4 py-2 rounded-full border active:scale-95 transition-all ${
+              className={`mr-2 px-4.5 py-2.5 rounded-2xl active:scale-95 transition-all duration-150 ${
                 isSelected
-                  ? 'bg-blue-600 border-blue-600 shadow-sm shadow-blue-500/15'
-                  : 'bg-slate-50 border-slate-200/80'
+                  ? 'bg-blue-600 shadow-md shadow-blue-500/15'
+                  : 'bg-slate-100/50'
               }`}
             >
-              <Text className={`text-[10px] font-black uppercase tracking-widest ${isSelected ? 'text-white' : 'text-slate-600'}`}>
+              <Text className={`text-[9px] font-black uppercase tracking-widest ${isSelected ? 'text-white' : 'text-slate-500'}`}>
                 {CATEGORIA_LABELS[cat] || cat}
               </Text>
             </TouchableOpacity>
