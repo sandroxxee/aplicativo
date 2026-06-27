@@ -16,26 +16,27 @@ export default function FavoritosScreen() {
   return (
     <View className="flex-1 bg-slate-50">
       {/* Cabeçalho */}
-      <View className="bg-white pt-12 pb-4 px-4 border-b border-slate-100">
-        <Text className="text-xl font-black text-slate-800">Meus Favoritos</Text>
-        <Text className="text-xs text-slate-400 font-medium">Os veículos que você salvou para acompanhar</Text>
+      <View className="bg-white pt-12 pb-3.5 px-5 border-b border-slate-100">
+        <Text className="text-[9px] font-black text-blue-600 uppercase tracking-widest">Seus caminhões salvos 💖</Text>
+        <Text className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">Meus Favoritos</Text>
       </View>
 
       {favoritedList.length === 0 ? (
         <View className="flex-1 items-center justify-center p-8 bg-slate-50">
-          <View className="w-16 h-16 bg-red-50 rounded-full items-center justify-center mb-4">
-            <Heart size={28} color="#ef4444" fill="#ef4444" />
+          <View className="w-16 h-16 bg-rose-50 rounded-full items-center justify-center mb-4 border border-rose-100">
+            <Heart size={26} color="#f43f5e" fill="#f43f5e" />
           </View>
-          <Text className="text-lg font-bold text-slate-800 text-center">Nenhum favorito ainda</Text>
-          <Text className="text-sm text-slate-400 mt-1 text-center mb-6">
+          <Text className="text-lg font-black text-slate-800 text-center">Nenhum favorito ainda</Text>
+          <Text className="text-xs text-slate-400 mt-1 text-center mb-6 leading-relaxed max-w-[280px]">
             Navegue pelo feed e clique no coração nos anúncios que tiver interesse.
           </Text>
           <TouchableOpacity
+            activeOpacity={0.8}
             onPress={() => router.push('/(tabs)')}
-            className="bg-blue-600 px-6 py-3 rounded-xl flex-row items-center space-x-2 shadow-sm"
+            className="bg-blue-600 px-6 py-3.5 rounded-2xl flex-row items-center space-x-2 shadow-md shadow-blue-500/20 active:bg-blue-700"
           >
-            <Search size={16} color="#ffffff" />
-            <Text className="text-white font-bold text-sm">Explorar Caminhões</Text>
+            <Search size={15} color="#ffffff" />
+            <Text className="text-white font-black text-xs uppercase tracking-wider">Explorar Caminhões</Text>
           </TouchableOpacity>
         </View>
       ) : (

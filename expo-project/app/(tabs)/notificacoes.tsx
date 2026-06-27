@@ -43,22 +43,38 @@ export default function NotificacoesScreen() {
   const getIcon = (type: string) => {
     switch (type) {
       case 'approved':
-        return <CheckCircle size={20} color="#10b981" />;
+        return (
+          <View className="w-10 h-10 bg-emerald-50 border border-emerald-100/50 rounded-xl items-center justify-center">
+            <CheckCircle size={18} color="#10b981" />
+          </View>
+        );
       case 'whatsapp_click':
-        return <MessageSquare size={20} color="#16a34a" />;
+        return (
+          <View className="w-10 h-10 bg-green-50 border border-green-100/50 rounded-xl items-center justify-center">
+            <MessageSquare size={18} color="#16a34a" />
+          </View>
+        );
       case 'expire_warning':
-        return <Clock size={20} color="#f59e0b" />;
+        return (
+          <View className="w-10 h-10 bg-amber-50 border border-amber-100/50 rounded-xl items-center justify-center">
+            <Clock size={18} color="#f59e0b" />
+          </View>
+        );
       default:
-        return <Bell size={20} color="#1877f2" />;
+        return (
+          <View className="w-10 h-10 bg-blue-50 border border-blue-100/50 rounded-xl items-center justify-center">
+            <Bell size={18} color="#1877f2" />
+          </View>
+        );
     }
   };
 
   return (
     <View className="flex-1 bg-slate-50">
       {/* Cabeçalho */}
-      <View className="bg-white pt-12 pb-4 px-4 border-b border-slate-100">
-        <Text className="text-xl font-black text-slate-800">Minhas Notificações</Text>
-        <Text className="text-xs text-slate-400 font-medium">Alertas sobre seus anúncios e ofertas</Text>
+      <View className="bg-white pt-12 pb-3.5 px-5 border-b border-slate-100">
+        <Text className="text-[9px] font-black text-blue-600 uppercase tracking-widest">Alertas do sistema 🔔</Text>
+        <Text className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">Minhas Notificações</Text>
       </View>
 
       <FlatList
@@ -67,29 +83,29 @@ export default function NotificacoesScreen() {
         contentContainerStyle={{ padding: 16 }}
         renderItem={({ item }) => (
           <TouchableOpacity
-            activeOpacity={0.7}
-            className={`flex-row p-4 rounded-2xl mb-3 border ${
+            activeOpacity={0.8}
+            className={`flex-row p-4 rounded-3xl mb-3.5 border items-start ${
               item.read 
-                ? 'bg-white border-slate-100' 
-                : 'bg-blue-50/40 border-blue-100'
+                ? 'bg-white border-slate-100/80 shadow-sm shadow-slate-100/50' 
+                : 'bg-blue-50/20 border-blue-100 shadow-sm'
             }`}
           >
-            <View className="mr-3.5 mt-0.5">
+            <View className="mr-3.5">
               {getIcon(item.type)}
             </View>
             <View className="flex-1">
               <View className="flex-row justify-between items-start">
-                <Text className={`text-sm ${item.read ? 'font-semibold text-slate-800' : 'font-extrabold text-slate-900'}`}>
+                <Text className={`text-sm pr-2 ${item.read ? 'font-black text-slate-800' : 'font-black text-slate-900'}`}>
                   {item.title}
                 </Text>
                 {!item.read && (
-                  <View className="w-2 h-2 bg-blue-600 rounded-full ml-1" />
+                  <View className="w-2 h-2 bg-blue-600 rounded-full mt-1.5" />
                 )}
               </View>
-              <Text className="text-xs text-slate-500 mt-1 leading-normal">
+              <Text className="text-xs text-slate-500 mt-1 font-semibold leading-relaxed">
                 {item.body}
               </Text>
-              <Text className="text-[10px] text-slate-400 font-bold mt-2 font-mono">
+              <Text className="text-[9px] text-slate-400 font-extrabold mt-2.5 font-mono">
                 {item.date}
               </Text>
             </View>

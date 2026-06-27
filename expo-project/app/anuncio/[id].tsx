@@ -197,28 +197,34 @@ Divulgado via *Caminhões à Venda Mobile* 🌐`;
         <View className="p-4 bg-white border-b border-slate-100 shadow-sm">
           <View className="flex-row justify-between items-start">
             <View className="flex-1 mr-3">
-              <Text className="text-xs font-bold text-blue-600 uppercase tracking-wider">{anuncio.marca}</Text>
-              <Text className="text-2xl font-extrabold text-slate-800 tracking-tight leading-tight mt-0.5">
+              <Text className="text-[9px] font-black text-blue-600 uppercase tracking-widest">{anuncio.marca}</Text>
+              <Text className="text-2xl font-black text-slate-900 tracking-tight leading-tight mt-1">
                 {anuncio.modelo}
               </Text>
             </View>
             {anuncio.verificado && (
               <View className="bg-blue-50 border border-blue-200 rounded-full px-2.5 py-1 flex-row items-center space-x-1">
                 <Shield size={12} color="#1877f2" fill="#1877f2" />
-                <Text className="text-[10px] font-bold text-blue-800 uppercase tracking-wide">Verificado</Text>
+                <Text className="text-[9px] font-black text-blue-800 uppercase tracking-wide">Verificado</Text>
               </View>
             )}
           </View>
 
           {/* Preço */}
-          <Text className="text-3xl font-black text-slate-900 mt-3.5">
-            {formatPrice(anuncio.preco)}
-          </Text>
+          <View className="bg-slate-50 border border-slate-100 rounded-2xl p-4 mt-4 flex-row justify-between items-center">
+            <View>
+              <Text className="text-[8px] font-black text-slate-400 uppercase tracking-wider">Valor do veículo</Text>
+              <Text className="text-2xl font-black text-slate-900 mt-0.5">{formatPrice(anuncio.preco)}</Text>
+            </View>
+            <View className="bg-blue-600/10 px-3 py-1.5 rounded-xl border border-blue-200/20">
+              <Text className="text-blue-600 text-[9px] font-black uppercase tracking-widest">Oportunidade</Text>
+            </View>
+          </View>
 
           {/* Localização */}
-          <View className="flex-row items-center space-x-1.5 mt-3 pt-3 border-t border-slate-50">
-            <MapPin size={16} color="#64748b" />
-            <Text className="text-sm text-slate-600 font-medium">
+          <View className="flex-row items-center space-x-1.5 mt-4 pt-3 border-t border-slate-100">
+            <MapPin size={15} color="#475569" />
+            <Text className="text-xs text-slate-600 font-extrabold">
               {anuncio.cidade} - {anuncio.estado}
             </Text>
           </View>

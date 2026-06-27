@@ -178,45 +178,47 @@ export default function AnunciarScreen() {
   return (
     <ScrollView contentContainerStyle={{ paddingBottom: 120 }} className="flex-1 bg-slate-50">
       {/* Cabeçalho */}
-      <View className="bg-white pt-12 pb-4 px-4 border-b border-slate-100 mb-4">
-        <Text className="text-xl font-black text-slate-800">Publicar Novo Anúncio</Text>
-        <Text className="text-xs text-slate-400 font-medium">Cadastre seu caminhão no maior marketplace de pesados</Text>
+      <View className="bg-white pt-12 pb-3.5 px-5 border-b border-slate-100 mb-4">
+        <Text className="text-[9px] font-black text-blue-600 uppercase tracking-widest">Venda rápido e fácil 💰</Text>
+        <Text className="text-2xl font-black text-slate-900 tracking-tight mt-0.5">Criar Anúncio</Text>
       </View>
 
-      <View className="px-4 space-y-4">
+      <View className="px-5 space-y-4">
         {/* Bloco de Fotos */}
-        <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
-          <Text className="text-sm font-bold text-slate-800 mb-1">Fotos do Veículo ({fotos.length}/10)</Text>
-          <Text className="text-xs text-slate-400 mb-3">Envie até 10 fotos reais. A primeira será a principal.</Text>
+        <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm">
+          <Text className="text-xs font-black text-slate-900 mb-1">Fotos do Veículo ({fotos.length}/10)</Text>
+          <Text className="text-[10px] text-slate-400 font-semibold mb-3">Envie até 10 fotos reais. A primeira será a de capa.</Text>
           
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row">
             <TouchableOpacity
+              activeOpacity={0.8}
               onPress={selecionarImagens}
               disabled={processandoImagens}
-              className="w-24 h-24 bg-blue-50/50 border border-dashed border-blue-200 rounded-xl justify-center items-center mr-3"
+              className="w-24 h-24 bg-blue-50/50 border border-dashed border-blue-200 rounded-2xl justify-center items-center mr-3"
             >
               {processandoImagens ? (
                 <ActivityIndicator size="small" color="#1877f2" />
               ) : (
                 <>
                   <Camera size={24} color="#1877f2" />
-                  <Text className="text-[10px] font-bold text-blue-600 mt-1">Adicionar</Text>
+                  <Text className="text-[10px] font-extrabold text-blue-600 mt-1">Adicionar</Text>
                 </>
               )}
             </TouchableOpacity>
 
             {fotos.map((uri, idx) => (
-              <View key={idx} className="relative w-24 h-24 mr-3 rounded-xl overflow-hidden bg-slate-100">
+              <View key={idx} className="relative w-24 h-24 mr-3 rounded-2xl overflow-hidden bg-slate-100">
                 <Image source={{ uri }} className="w-full h-full object-cover" />
                 <TouchableOpacity
+                  activeOpacity={0.7}
                   onPress={() => removerFoto(idx)}
-                  className="absolute top-1 right-1 bg-black/60 w-6 h-6 rounded-full items-center justify-center"
+                  className="absolute top-1.5 right-1.5 bg-black/60 w-6 h-6 rounded-full items-center justify-center"
                 >
-                  <Trash2 size={12} color="#ffffff" />
+                  <Trash2 size={11} color="#ffffff" />
                 </TouchableOpacity>
                 {idx === 0 && (
                   <View className="absolute bottom-0 left-0 right-0 bg-blue-600 py-0.5 items-center">
-                    <Text className="text-[8px] font-bold text-white uppercase">Capa</Text>
+                    <Text className="text-[8px] font-black text-white uppercase tracking-wider">Capa</Text>
                   </View>
                 )}
               </View>
@@ -225,22 +227,23 @@ export default function AnunciarScreen() {
         </View>
 
         {/* Informações Básicas */}
-        <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3.5">
-          <Text className="text-sm font-bold text-slate-800 mb-1 border-b border-slate-50 pb-2">Informações Gerais</Text>
+        <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm space-y-4">
+          <Text className="text-xs font-black text-slate-900 border-b border-slate-50 pb-2.5">Informações Gerais</Text>
 
           {/* Categoria */}
           <View>
-            <Text className="text-xs font-bold text-slate-600 mb-1.5">Categoria *</Text>
+            <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-2">Categoria *</Text>
             <View className="flex-row space-x-2">
               {CATEGORIAS.map((cat) => (
                 <TouchableOpacity
+                  activeOpacity={0.8}
                   key={cat}
                   onPress={() => setCategoria(cat)}
-                  className={`flex-1 py-2.5 rounded-lg border items-center ${
-                    categoria === cat ? 'bg-blue-600 border-blue-600' : 'bg-slate-50 border-slate-200'
+                  className={`flex-1 py-3 rounded-2xl border items-center shadow-sm ${
+                    categoria === cat ? 'bg-blue-600 border-blue-600' : 'bg-slate-50 border-slate-200/80'
                   }`}
                 >
-                  <Text className={`text-xs font-bold uppercase ${categoria === cat ? 'text-white' : 'text-slate-600'}`}>
+                  <Text className={`text-[10px] font-black uppercase tracking-wider ${categoria === cat ? 'text-white' : 'text-slate-600'}`}>
                     {cat}
                   </Text>
                 </TouchableOpacity>
@@ -249,132 +252,132 @@ export default function AnunciarScreen() {
           </View>
 
           {/* Marca e Modelo */}
-          <View className="flex-row space-x-3 mt-1">
+          <View className="flex-row space-x-3">
             <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-600 mb-1">Marca *</Text>
-              <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Marca *</Text>
+              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
                   value={marca}
                   onChangeText={setMarca}
                   placeholder="Ex: Scania"
                   placeholderTextColor="#cbd5e1"
-                  className="text-slate-800 text-sm outline-none font-medium"
+                  className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
             <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-600 mb-1">Modelo *</Text>
-              <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Modelo *</Text>
+              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
                   value={modelo}
                   onChangeText={setModelo}
-                  placeholder="Ex: R 450 Streamline"
+                  placeholder="Ex: R 450"
                   placeholderTextColor="#cbd5e1"
-                  className="text-slate-800 text-sm outline-none font-medium"
+                  className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
           </View>
 
           {/* Ano e KM */}
-          <View className="flex-row space-x-3 mt-1">
+          <View className="flex-row space-x-3">
             <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-600 mb-1">Ano de Fabricação *</Text>
-              <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Ano Modelo *</Text>
+              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
                   value={ano}
                   onChangeText={setAno}
                   placeholder="Ex: 2018"
                   placeholderTextColor="#cbd5e1"
                   keyboardType="numeric"
-                  className="text-slate-800 text-sm outline-none font-medium"
+                  className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
             <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-600 mb-1">KM Rodados *</Text>
-              <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">KM Rodados *</Text>
+              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
                   value={km}
                   onChangeText={setKm}
                   placeholder="Ex: 345000"
                   placeholderTextColor="#cbd5e1"
                   keyboardType="numeric"
-                  className="text-slate-800 text-sm outline-none font-medium"
+                  className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
           </View>
 
           {/* Preço */}
-          <View className="mt-1">
-            <Text className="text-xs font-bold text-slate-600 mb-1">Preço (R$) *</Text>
-            <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+          <View>
+            <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Preço (R$) *</Text>
+            <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
               <TextInput
                 value={preco}
                 onChangeText={setPreco}
                 placeholder="Ex: 480000"
                 placeholderTextColor="#cbd5e1"
                 keyboardType="numeric"
-                className="text-slate-800 text-sm outline-none font-bold"
+                className="text-slate-800 text-sm font-black outline-none"
               />
             </View>
           </View>
         </View>
 
         {/* Informações Mecânicas/Ficha */}
-        <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3.5">
-          <Text className="text-sm font-bold text-slate-800 mb-1 border-b border-slate-50 pb-2">Especificações Técnicas</Text>
+        <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm space-y-4">
+          <Text className="text-xs font-black text-slate-900 border-b border-slate-50 pb-2.5">Especificações Técnicas</Text>
 
           <View className="flex-row space-x-3">
             <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-600 mb-1">Cor</Text>
-              <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Cor</Text>
+              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
                   value={cor}
                   onChangeText={setCor}
                   placeholder="Ex: Branco"
                   placeholderTextColor="#cbd5e1"
-                  className="text-slate-800 text-sm outline-none"
+                  className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
             <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-600 mb-1">Câmbio</Text>
-              <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Câmbio</Text>
+              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
                   value={cambio}
                   onChangeText={setCambio}
                   placeholder="Ex: Automático"
                   placeholderTextColor="#cbd5e1"
-                  className="text-slate-800 text-sm outline-none"
+                  className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
           </View>
 
           <View>
-            <Text className="text-xs font-bold text-slate-600 mb-1">Motorização (Ex: 450 cv)</Text>
-            <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+            <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Motorização (Ex: 450 cv)</Text>
+            <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
               <TextInput
                 value={motor}
                 onChangeText={setMotor}
                 placeholder="Ex: 13 Litros 6 Cilindros"
                 placeholderTextColor="#cbd5e1"
-                className="text-slate-800 text-sm outline-none"
+                className="text-slate-800 text-sm font-semibold outline-none"
               />
             </View>
           </View>
         </View>
 
         {/* Localização e Contato */}
-        <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm space-y-3.5">
-          <Text className="text-sm font-bold text-slate-800 mb-1 border-b border-slate-50 pb-2">Localização e Contato</Text>
+        <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm space-y-4">
+          <Text className="text-xs font-black text-slate-900 border-b border-slate-50 pb-2.5">Localização e Contato</Text>
 
           <View className="flex-row space-x-3">
-            <View className="w-20">
-              <Text className="text-xs font-bold text-slate-600 mb-1">Estado *</Text>
-              <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 items-center">
+            <View className="w-24">
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">UF *</Text>
+              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3 items-center">
                 <TextInput
                   value={estado}
                   onChangeText={setEstado}
@@ -382,69 +385,70 @@ export default function AnunciarScreen() {
                   placeholderTextColor="#cbd5e1"
                   maxLength={2}
                   autoCapitalize="characters"
-                  className="text-slate-800 text-sm text-center outline-none font-bold"
+                  className="text-slate-800 text-sm text-center font-black outline-none"
                 />
               </View>
             </View>
             <View className="flex-1">
-              <Text className="text-xs font-bold text-slate-600 mb-1">Cidade *</Text>
-              <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Cidade *</Text>
+              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
                   value={cidade}
                   onChangeText={setCidade}
                   placeholder="Ex: Curitiba"
                   placeholderTextColor="#cbd5e1"
-                  className="text-slate-800 text-sm outline-none font-medium"
+                  className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
           </View>
 
           <View>
-            <Text className="text-xs font-bold text-slate-600 mb-1">WhatsApp para Vendas *</Text>
-            <View className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5">
+            <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">WhatsApp para Vendas *</Text>
+            <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
               <TextInput
                 value={telefone}
                 onChangeText={setTelefone}
                 placeholder="Ex: 41999998888"
                 placeholderTextColor="#cbd5e1"
                 keyboardType="phone-pad"
-                className="text-slate-800 text-sm outline-none font-semibold"
+                className="text-slate-800 text-sm font-semibold outline-none"
               />
             </View>
           </View>
         </View>
 
         {/* Descrição */}
-        <View className="bg-white rounded-2xl p-4 border border-slate-100 shadow-sm">
-          <Text className="text-sm font-bold text-slate-800 mb-1">Descrição do Veículo</Text>
-          <Text className="text-xs text-slate-400 mb-3">Escreva sobre histórico, manutenções, pneus, etc.</Text>
-          <View className="bg-slate-50 border border-slate-200 rounded-lg p-3 min-h-[100px]">
+        <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm">
+          <Text className="text-xs font-black text-slate-900 mb-1">Descrição do Veículo</Text>
+          <Text className="text-[10px] text-slate-400 font-semibold mb-3">Escreva sobre histórico, manutenções, pneus, etc.</Text>
+          <View className="bg-slate-50/50 border border-slate-200 rounded-2xl p-4 min-h-[120px]">
             <TextInput
               value={descricao}
               onChangeText={setDescricao}
-              placeholder="Detalhe as qualidades do seu caminhão..."
+              placeholder="Detalhe as qualidades e diferenciais do seu caminhão..."
               placeholderTextColor="#cbd5e1"
               multiline
               numberOfLines={4}
               textAlignVertical="top"
-              className="text-slate-800 text-sm outline-none h-full"
+              className="text-slate-800 text-sm font-medium outline-none h-full"
             />
           </View>
         </View>
 
         {/* Botão Publicar */}
         <TouchableOpacity
+          activeOpacity={0.8}
           onPress={handlePublish}
           disabled={loading}
-          className="bg-blue-600 py-4 rounded-xl flex-row items-center justify-center space-x-2 active:bg-blue-700 shadow-md"
+          className="bg-blue-600 py-4 rounded-2xl flex-row items-center justify-center space-x-2 shadow-lg shadow-blue-500/25 active:bg-blue-700 mt-2 mb-6"
         >
           {loading ? (
             <ActivityIndicator size="small" color="#ffffff" />
           ) : (
             <>
-              <Text className="text-white text-base font-black uppercase tracking-wider">Publicar Anúncio</Text>
-              <ArrowRight size={18} color="#ffffff" />
+              <Text className="text-white text-xs font-black uppercase tracking-widest">Publicar Anúncio</Text>
+              <ArrowRight size={15} color="#ffffff" />
             </>
           )}
         </TouchableOpacity>
