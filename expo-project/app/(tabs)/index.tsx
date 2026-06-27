@@ -6,6 +6,7 @@ import { useAnuncios } from '../../lib/queries';
 import { useAppStore } from '../../lib/store';
 import { AnuncioCard } from '../../components/AnuncioCard';
 import { FiltrosBusca } from '../../components/FiltrosBusca';
+import { BannerPatrocinado } from '../../components/BannerPatrocinado';
 
 export default function FeedScreen() {
   const router = useRouter();
@@ -83,12 +84,18 @@ export default function FeedScreen() {
         <FlatList
           data={anuncios}
           keyExtractor={(item) => item.id}
-          renderItem={({ item }) => (
-            <AnuncioCard
-              anuncio={item}
-              onPress={() => router.push(`/anuncio/${item.id}`)}
-            />
-          )}
+          renderItem={({ item, index }) => {
+            const showBanner = index === 1 || (index > 1 && (index - 1) % 3 === 0);
+            return (
+              <View>
+                <AnuncioCard
+                  anuncio={item}
+                  onPress={() => router.push(`/anuncio/${item.id}`)}
+                />
+                {showBanner && <BannerPatrocinado />}
+              </View>
+            );
+          }}
           contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
           showsVerticalScrollIndicator={false}
           refreshControl={
