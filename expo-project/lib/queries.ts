@@ -279,3 +279,85 @@ export function useReportarAnuncio() {
     },
   });
 }
+
+// ============================================================
+// SISTEMA DE ASSINATURAS / PLANOS DE LOJISTAS
+// ============================================================
+
+export interface Plan {
+  id: string;
+  nome: string;
+  slug: string;
+  limite_anuncios: number;
+  preco_mensal: number;
+  destaque_incluso: boolean;
+  descricao: string;
+}
+
+export interface UserPlanLimit {
+  user_id: string;
+  plan_slug: string;
+  plan_nome: string;
+  limite_anuncios: number;
+  preco_mensal: number;
+  destaque_incluso: boolean;
+  subscription_status: string;
+  expires_at: string;
+  is_active: boolean;
+}
+
+// Hook para buscar todos os planos disponíveis
+export function usePlans() {
+  return useQuery<Plan[]>({
+    queryKey: ['plans'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('plans')
+        .select('*')
+        .order('preco_mensal', { ascending: true });
+
+      if (error) throw error;
+      return data as Plan[];
+    },
+    staleTime: 1000 * 60 * 30, // Cache de 30 minutos (planos mudam raramente)
+  });
+}
+
+// Hook para buscar a assinatura ativa do usuário logado
+export function useUserSubscription(userId?: string) {
+  return useQuery<UserPlanLimit | null>({
+    queryKey: ['user-subscription', userId],
+    queryFn: async () => {
+      if (!userId) return null;
+
+      const { data, error } = await supabase
+        .from('user_plan_limits')
+        .select('*')
+        .eq('user_id', userId)
+        .maybeSingle();
+
+      if (error) {
+        console.log('Assinatura não encontrada, usando plano grátis:', error.message);
+        return null;
+      }
+
+      return data as UserPlanLimit | null;
+    },
+    enabled: !!userId,
+    staleTime: 1000 * 60 * 5, // Cache de 5 minutos
+  });
+}
+
+// Função auxiliar que calcula o limite de anúncios do usuário
+export function getAdLimit(subscription: UserPlanLimit | null | undefined): number {
+  if (!subscription) return 1; // Plano grátis padrão
+  if (!subscription.is_active) return 1; // Assinatura expirada
+  return subscription.limite_anuncios;
+}
+
+// Função auxiliar que verifica se o destaque está incluso no plano
+export function hasDestaqueIncluso(subscription: UserPlanLimit | null | undefined): boolean {
+  if (!subscription) return false;
+  if (!subscription.is_active) return false;
+  return subscription.destaque_incluso;
+}

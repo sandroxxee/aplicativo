@@ -5,7 +5,7 @@ import { Camera, Plus, Trash2, Check, ArrowRight } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useAppStore } from '../../lib/store';
-import { useCriarAnuncio, useMeusAnuncios } from '../../lib/queries';
+import { useCriarAnuncio, useMeusAnuncios, useUserSubscription, getAdLimit } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 
 const CATEGORIAS = [
@@ -48,6 +48,7 @@ export default function AnunciarScreen() {
   const { user } = useAppStore();
   const criarAnuncioMutation = useCriarAnuncio();
   const { data: meusAnuncios } = useMeusAnuncios(user?.id);
+  const { data: subscription } = useUserSubscription(user?.id);
 
   const [categoria, setCategoria] = useState('caminhao');
   const [marca, setMarca] = useState('');
@@ -165,17 +166,18 @@ export default function AnunciarScreen() {
       return;
     }
 
-    // Validação de limite de anúncios grátis (Lojista Premium)
-    const isPremiumUser = user?.email?.includes('admin') || user?.email?.includes('premium') || user?.email === 'admin@caminhoesavenda.com';
+    // Validação de limite de anúncios baseada no plano do Supabase
+    const limiteAnuncios = getAdLimit(subscription);
     const totalAnunciosAtivos = meusAnuncios ? meusAnuncios.filter(a => a.status === 'approved' || a.status === 'pending').length : 0;
+    const planoAtual = subscription?.plan_nome || 'Grátis';
 
-    if (totalAnunciosAtivos >= 1 && !isPremiumUser) {
+    if (totalAnunciosAtivos >= limiteAnuncios) {
       Alert.alert(
-        "Limite de Anúncio Grátis Atingido 🚀",
-        "Você já possui um anúncio ativo no plano gratuito. Deseja assinar nosso plano Lojista ilimitado para cadastrar mais caminhões? Fale conosco pelo WhatsApp!",
+        "Limite do Plano Atingido 🚀",
+        `Seu plano "${planoAtual}" permite até ${limiteAnuncios} anúncio(s) ativo(s) e você já possui ${totalAnunciosAtivos}. Faça upgrade para anunciar mais!\n\n📦 Lojista Básico: 10 anúncios (R$ 99,90/mês)\n⭐ Lojista Avançado: 50 anúncios (R$ 199,90/mês)\n♾️ Lojista Ilimitado: sem limite (R$ 349,90/mês)`,
         [
-          { text: "Falar com Suporte 💬", onPress: () => {
-              Linking.openURL("https://wa.me/5541999998888?text=Olá,%20gostaria%20de%20assinar%20o%20plano%20Lojista%20para%20anunciar%20mais%20caminhões!");
+          { text: "Assinar pelo WhatsApp 💬", onPress: () => {
+              Linking.openURL(`https://wa.me/5541999998888?text=Olá,%20tenho%20o%20plano%20${encodeURIComponent(planoAtual)}%20e%20gostaria%20de%20fazer%20upgrade%20para%20anunciar%20mais%20caminhões!`);
             } 
           },
           { text: "Entendido", style: "cancel" }
