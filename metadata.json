@@ -1,0 +1,6 @@
+{
+  "name": "Caminhões à Venda Mobile",
+  "description": "Simulador e painel de desenvolvimento do aplicativo mobile para Caminhões à Venda, construído com Expo, React Native e Supabase.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

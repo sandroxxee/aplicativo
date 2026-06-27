@@ -1,0 +1,105 @@
+import React, { useState } from 'react';
+import { View, Text, FlatList, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
+import { useRouter } from 'expo-router';
+import { SlidersHorizontal, PlusCircle, AlertCircle } from 'lucide-react-native';
+import { useAnuncios } from '../../lib/queries';
+import { useAppStore } from '../../lib/store';
+import { AnuncioCard } from '../../components/AnuncioCard';
+import { FiltrosBusca } from '../../components/FiltrosBusca';
+
+export default function FeedScreen() {
+  const router = useRouter();
+  const { filters } = useAppStore();
+  
+  // Consome os dados reativos via React Query
+  const { data: anuncios, isLoading, isError, refetch } = useAnuncios(filters);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefresh = async () => {
+    setRefreshing(true);
+    await refetch();
+    setRefreshing(false);
+  };
+
+  // Renderiza Esqueleto de carregamento premium
+  const renderSkeleton = () => (
+    <View className="p-4 space-y-4">
+      {[1, 2, 3].map((i) => (
+        <View key={i} className="bg-white rounded-2xl border border-slate-100 overflow-hidden">
+          <View className="h-48 w-full bg-slate-200 animate-pulse" />
+          <View className="p-4 space-y-2">
+            <View className="h-4 w-1/4 bg-slate-200 rounded animate-pulse" />
+            <View className="h-6 w-3/4 bg-slate-200 rounded animate-pulse mt-1" />
+            <div className="flex-row space-x-4 mt-2">
+              <View className="h-4 w-16 bg-slate-200 rounded animate-pulse" />
+              <View className="h-4 w-16 bg-slate-200 rounded animate-pulse" />
+              <View className="h-4 w-24 bg-slate-200 rounded animate-pulse" />
+            </div>
+          </View>
+        </View>
+      ))}
+    </View>
+  );
+
+  return (
+    <View className="flex-1 bg-slate-50">
+      {/* Cabeçalho do App */}
+      <View className="bg-white pt-12 pb-2 px-4 flex-row justify-between items-center border-b border-slate-50">
+        <View>
+          <Text className="text-xl font-black text-slate-800 tracking-tight">Caminhões à Venda</Text>
+          <Text className="text-[10px] font-bold text-slate-400 uppercase tracking-widest mt-0.5">Marketplace de Pesados</Text>
+        </View>
+        <TouchableOpacity
+          onPress={() => router.push('/(tabs)/anunciar')}
+          className="bg-blue-600/10 px-3 py-2 rounded-xl flex-row items-center space-x-1 active:bg-blue-600/20"
+        >
+          <PlusCircle size={16} color="#1877f2" />
+          <Text className="text-blue-600 text-xs font-extrabold">Anunciar</Text>
+        </TouchableOpacity>
+      </View>
+
+      {/* Componente Reutilizável de Busca e Filtros Avançados */}
+      <FiltrosBusca />
+
+      {/* Listagem de Veículos */}
+      {isLoading ? (
+        renderSkeleton()
+      ) : isError ? (
+        <View className="flex-1 items-center justify-center p-8">
+          <AlertCircle size={40} color="#ef4444" />
+          <Text className="text-base font-bold text-slate-800 mt-3 text-center">Houve um problema de conexão</Text>
+          <Text className="text-xs text-slate-400 mt-1 text-center mb-6">Não foi possível carregar os anúncios do Supabase.</Text>
+          <TouchableOpacity onPress={() => refetch()} className="bg-blue-600 px-6 py-2.5 rounded-lg shadow-sm">
+            <Text className="text-white font-bold text-xs uppercase">Tentar Novamente</Text>
+          </TouchableOpacity>
+        </View>
+      ) : anuncios && anuncios.length === 0 ? (
+        <View className="flex-1 items-center justify-center p-8">
+          <Text className="text-lg font-bold text-slate-700 mt-4 text-center">Nenhum caminhão encontrado</Text>
+          <Text className="text-sm text-slate-400 mt-1 text-center mb-6">Tente ajustar seus filtros de busca para ver novos veículos.</Text>
+        </View>
+      ) : (
+        <FlatList
+          data={anuncios}
+          keyExtractor={(item) => item.id}
+          renderItem={({ item }) => (
+            <AnuncioCard
+              anuncio={item}
+              onPress={() => router.push(`/anuncio/${item.id}`)}
+            />
+          )}
+          contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+          showsVerticalScrollIndicator={false}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              colors={['#1877f2']}
+              tintColor="#1877f2"
+            />
+          }
+        />
+      )}
+    </View>
+  );
+}

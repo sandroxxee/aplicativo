@@ -1,0 +1,192 @@
+import React from 'react';
+import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, Share, Alert } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ArrowLeft, MapPin, Heart, Share2, Calendar, Gauge, Shield, Hammer } from 'lucide-react-native';
+import { useAnuncio } from '../../lib/queries';
+import { useAppStore } from '../../lib/store';
+import { GaleriaFotos } from '../../components/GaleriaFotos';
+import { BotaoWhatsApp } from '../../components/BotaoWhatsApp';
+
+export default function AnuncioDetalheScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { toggleFavorite, favorites } = useAppStore();
+
+  const { data: anuncio, isLoading, isError } = useAnuncio(id);
+  const isFav = favorites.includes(id);
+
+  const formatPrice = (price: number) => {
+    return price.toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+      maximumFractionDigits: 0,
+    });
+  };
+
+  const handleShare = async () => {
+    if (!anuncio) return;
+    try {
+      await Share.share({
+        message: `Confira este caminhão no Caminhões à Venda: ${anuncio.marca} ${anuncio.modelo} ${anuncio.ano} por ${formatPrice(anuncio.preco)}. Acesse: caminhoesavenda.com/anuncio/${anuncio.id}`,
+      });
+    } catch (error) {
+      console.log('Erro ao compartilhar', error);
+    }
+  };
+
+  const notifySellerInterest = async () => {
+    // Simula disparo de webhook ou envio de push notification para o vendedor
+    console.log(`Push Notification enviada para vendedor ${anuncio?.user_id} informando sobre clique de whatsapp.`);
+  };
+
+  if (isLoading) {
+    return (
+      <View className="flex-grow justify-center items-center bg-slate-50">
+        <ActivityIndicator size="large" color="#1877f2" />
+        <Text className="text-slate-500 font-medium text-xs mt-2">Carregando dados do veículo...</Text>
+      </View>
+    );
+  }
+
+  if (isError || !anuncio) {
+    return (
+      <View className="flex-grow justify-center items-center p-8 bg-slate-50">
+        <Text className="text-lg font-bold text-slate-800 text-center">Anúncio não encontrado</Text>
+        <Text className="text-sm text-slate-400 mt-1 mb-6 text-center">
+          Este caminhão pode ter sido vendido ou o link está quebrado.
+        </Text>
+        <TouchableOpacity onPress={() => router.back()} className="bg-blue-600 px-6 py-2.5 rounded-lg shadow-sm">
+          <Text className="text-white font-bold text-xs uppercase">Voltar ao Feed</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
+
+  return (
+    <View className="flex-1 bg-slate-50">
+      {/* Botões do Topo Flutuantes (caso queira customizar) */}
+      <View className="absolute top-12 left-4 right-4 z-10 flex-row justify-between">
+        <TouchableOpacity
+          onPress={() => router.back()}
+          className="w-10 h-10 bg-white/95 rounded-full items-center justify-center shadow-md border border-slate-100"
+        >
+          <ArrowLeft size={18} color="#0f172a" />
+        </TouchableOpacity>
+        <View className="flex-row space-x-2.5">
+          <TouchableOpacity
+            onPress={handleShare}
+            className="w-10 h-10 bg-white/95 rounded-full items-center justify-center shadow-md border border-slate-100"
+          >
+            <Share2 size={16} color="#0f172a" />
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => toggleFavorite(anuncio.id)}
+            className="w-10 h-10 bg-white/95 rounded-full items-center justify-center shadow-md border border-slate-100"
+          >
+            <Heart size={18} color={isFav ? '#ef4444' : '#64748b'} fill={isFav ? '#ef4444' : 'none'} />
+          </TouchableOpacity>
+        </View>
+      </View>
+
+      <ScrollView contentContainerStyle={{ paddingBottom: 120 }} showsVerticalScrollIndicator={false}>
+        {/* Carrossel de Fotos Swipable */}
+        <GaleriaFotos fotos={anuncio.fotos} />
+
+        {/* Detalhes Principais */}
+        <View className="p-4 bg-white border-b border-slate-100 shadow-sm">
+          <View className="flex-row justify-between items-start">
+            <View className="flex-1 mr-3">
+              <Text className="text-xs font-bold text-blue-600 uppercase tracking-wider">{anuncio.marca}</Text>
+              <Text className="text-2xl font-extrabold text-slate-800 tracking-tight leading-tight mt-0.5">
+                {anuncio.modelo}
+              </Text>
+            </View>
+            {anuncio.verificado && (
+              <View className="bg-blue-50 border border-blue-200 rounded-full px-2.5 py-1 flex-row items-center space-x-1">
+                <Shield size={12} color="#1877f2" fill="#1877f2" />
+                <Text className="text-[10px] font-bold text-blue-800 uppercase tracking-wide">Verificado</Text>
+              </View>
+            )}
+          </View>
+
+          {/* Preço */}
+          <Text className="text-3xl font-black text-slate-900 mt-3.5">
+            {formatPrice(anuncio.preco)}
+          </Text>
+
+          {/* Localização */}
+          <View className="flex-row items-center space-x-1.5 mt-3 pt-3 border-t border-slate-50">
+            <MapPin size={16} color="#64748b" />
+            <Text className="text-sm text-slate-600 font-medium">
+              {anuncio.cidade} - {anuncio.estado}
+            </Text>
+          </View>
+        </View>
+
+        {/* Atributos Rápidos */}
+        <View className="flex-row bg-white border-b border-slate-100 p-4 justify-around">
+          <View className="items-center">
+            <Calendar size={20} color="#64748b" />
+            <Text className="text-xs text-slate-400 font-medium mt-1">Ano Modelo</Text>
+            <Text className="text-sm font-bold text-slate-800 mt-0.5">{anuncio.ano}</Text>
+          </View>
+          <View className="items-center border-x border-slate-100 px-8">
+            <Gauge size={20} color="#64748b" />
+            <Text className="text-xs text-slate-400 font-medium mt-1">Quilometragem</Text>
+            <Text className="text-sm font-bold text-slate-800 mt-0.5">
+              {anuncio.km === 0 ? 'Zero KM' : `${anuncio.km.toLocaleString('pt-BR')} km`}
+            </Text>
+          </View>
+          <View className="items-center">
+            <Hammer size={20} color="#64748b" />
+            <Text className="text-xs text-slate-400 font-medium mt-1">Categoria</Text>
+            <Text className="text-sm font-bold text-slate-800 mt-0.5 capitalize">{anuncio.categoria}</Text>
+          </View>
+        </View>
+
+        {/* Ficha Técnica */}
+        <View className="bg-white p-4 mt-3 border-y border-slate-100 shadow-sm">
+          <Text className="text-sm font-bold text-slate-800 mb-3 border-b border-slate-50 pb-2">Ficha Técnica</Text>
+          
+          <View className="space-y-2.5">
+            <View className="flex-row justify-between py-1 border-b border-slate-50">
+              <Text className="text-xs text-slate-400 font-bold uppercase">Motor</Text>
+              <Text className="text-xs text-slate-700 font-bold">{anuncio.motor || 'Padrão de Fábrica'}</Text>
+            </View>
+            <View className="flex-row justify-between py-1 border-b border-slate-50">
+              <Text className="text-xs text-slate-400 font-bold uppercase">Câmbio</Text>
+              <Text className="text-xs text-slate-700 font-bold">{anuncio.cambio || 'Manual'}</Text>
+            </View>
+            <View className="flex-row justify-between py-1">
+              <Text className="text-xs text-slate-400 font-bold uppercase">Cor externa</Text>
+              <Text className="text-xs text-slate-700 font-bold capitalize">{anuncio.cor || 'Não informada'}</Text>
+            </View>
+          </View>
+        </View>
+
+        {/* Descrição */}
+        <View className="bg-white p-4 mt-3 border-y border-slate-100 shadow-sm">
+          <Text className="text-sm font-bold text-slate-800 mb-2 border-b border-slate-50 pb-2">Descrição do Anunciante</Text>
+          <Text className="text-sm text-slate-600 font-medium leading-relaxed">
+            {anuncio.descricao || 'O anunciante preferiu não inserir uma descrição detalhada para este veículo.'}
+          </Text>
+        </View>
+      </ScrollView>
+
+      {/* Rodapé Fixo com Botão Falar no WhatsApp */}
+      <View className="absolute bottom-0 left-0 right-0 bg-white p-4 border-t border-slate-100 shadow-lg flex-row items-center justify-between">
+        <View>
+          <Text className="text-[10px] text-slate-400 font-bold uppercase">Preço à vista</Text>
+          <Text className="text-xl font-black text-slate-900 leading-tight">{formatPrice(anuncio.preco)}</Text>
+        </View>
+        <View className="w-[60%]">
+          <BotaoWhatsApp
+            telefone={anuncio.telefone_whatsapp}
+            modeloVeiculo={`${anuncio.marca} ${anuncio.modelo}`}
+            onPressWebhook={notifySellerInterest}
+          />
+        </View>
+      </View>
+    </View>
+  );
+}
