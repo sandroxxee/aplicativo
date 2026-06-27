@@ -136,6 +136,7 @@ export default function App() {
   const [devTab, setDevTab] = useState<'arquivos' | 'database' | 'push' | 'guia'>('arquivos');
   const [selectedFileIndex, setSelectedFileIndex] = useState(0);
   const [copiedIndex, setCopiedIndex] = useState<number | null>(null);
+  const [hideDevPanel, setHideDevPanel] = useState(false);
 
   // --- ESTADOS DO FORMULÁRIO DE PUSH MANUAIS ---
   const [manualPushTitle, setManualPushTitle] = useState('Alerta de Venda!');
@@ -229,8 +230,8 @@ export default function App() {
 
     // Disparar push alert
     triggerPushToast(
-      'Anúncio Enviado!',
-      'Seu anúncio foi salvo como Rascunho/Pendente e está na fila para aprovação.'
+      'Anúncio Enviado! ⏳',
+      'Salvo como pendente. Vá em "Supabase DB Admin" na barra lateral para aprovar!'
     );
 
     // Reset formulário
@@ -502,7 +503,13 @@ export default function App() {
           cor: t.cor || 'Não informada',
           motor: t.motor || 'Padrão',
           cambio: t.cambio || 'Padrão',
-          categoria: t.carroceria?.toLowerCase().includes('carreta') ? 'carreta' : 'truck',
+          categoria: (() => {
+            const c = (t.carroceria || '').toLowerCase();
+            if (c.includes('carreta')) return 'carreta';
+            if (c.includes('bitruck')) return 'bitruck';
+            if (c.includes('implemento') || c.includes('caçamba') || c.includes('baú') || c.includes('grade') || c.includes('chassis')) return 'implemento';
+            return 'truck';
+          })(),
           estado: t.estado,
           cidade: t.cidade,
           status: 'approved',
@@ -684,17 +691,20 @@ export default function App() {
             <span className="w-2 h-2 rounded-full bg-blue-500"></span>
             <span>Supabase Auth & Storage</span>
           </div>
-          <div className="flex items-center space-x-1.5 bg-slate-900 border border-slate-800 px-3 py-1.5 rounded-lg text-xs font-bold text-purple-400">
-            <span>Zustand + React Query</span>
-          </div>
+          <button
+            onClick={() => setHideDevPanel(!hideDevPanel)}
+            className="flex items-center space-x-1.5 bg-blue-600 hover:bg-blue-500 text-white px-3.5 py-1.5 rounded-lg text-xs font-black transition-all shadow-md shadow-blue-600/10 cursor-pointer"
+          >
+            {hideDevPanel ? 'Mostrar Painel Dev' : 'Ocultar Painel Dev'}
+          </button>
         </div>
       </header>
 
       {/* PAINEL CENTRAL DIVIDIDO */}
-      <main className="flex-1 flex flex-col lg:flex-row p-4 lg:p-6 gap-6 overflow-hidden">
+      <main className={`flex-1 flex flex-col lg:flex-row p-4 lg:p-6 gap-6 overflow-hidden ${hideDevPanel ? 'justify-center items-center' : ''}`}>
         
         {/* COLUNA ESQUERDA: SIMULADOR DE SMARTPHONE */}
-        <section className="w-full lg:w-[420px] shrink-0 flex justify-center items-center">
+        <section className={`shrink-0 flex justify-center items-center transition-all ${hideDevPanel ? 'w-full max-w-[440px] py-4' : 'w-full lg:w-[420px]'}`}>
           
           <div className="relative w-[370px] h-[780px] bg-slate-950 rounded-[50px] p-3.5 shadow-[0_25px_60px_-15px_rgba(0,0,0,0.8)] border-[6px] border-slate-800 flex flex-col overflow-hidden">
             {/* Câmera Traseira / Ilha do Alto-falante no celular */}
@@ -715,7 +725,7 @@ export default function App() {
             </div>
 
             {/* TELA INTERATIVA DO CELULAR */}
-            <div className="flex-1 bg-slate-50 text-slate-800 rounded-[34px] overflow-hidden flex flex-col relative">
+            <div className="flex-1 bg-slate-50 text-slate-800 rounded-[34px] overflow-hidden flex flex-col relative android-device">
               
               {/* TOAST DE NOTIFICAÇÃO PUSH SIMULADO */}
               {activePushToast && (
@@ -1200,12 +1210,30 @@ export default function App() {
                     {/* Conteúdo rolável */}
                     <div className="flex-1 overflow-y-auto bg-slate-50 pb-20 select-none">
                       {/* Carrossel de fotos Swipable */}
-                      <div className="relative h-56 bg-slate-900">
+                      <div className="relative h-56 bg-slate-900 group">
                         <img
                           src={truck.fotos[activeDetailPhotoIdx] || truck.fotos[0]}
                           alt={truck.modelo}
                           className="w-full h-full object-cover"
                         />
+                        
+                        {/* Botões de navegação da foto (Setas Esquerda/Direita) */}
+                        {truck.fotos.length > 1 && (
+                          <>
+                            <button
+                              onClick={() => setActiveDetailPhotoIdx(prev => prev === 0 ? truck.fotos.length - 1 : prev - 1)}
+                              className="absolute left-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/40 hover:bg-black/70 text-white rounded-full flex items-center justify-center transition-colors shadow-xs"
+                            >
+                              <ChevronLeft size={18} />
+                            </button>
+                            <button
+                              onClick={() => setActiveDetailPhotoIdx(prev => prev === truck.fotos.length - 1 ? 0 : prev + 1)}
+                              className="absolute right-2 top-1/2 -translate-y-1/2 w-8 h-8 bg-black/40 hover:bg-black/70 text-white rounded-full flex items-center justify-center transition-colors shadow-xs"
+                            >
+                              <ChevronRight size={18} />
+                            </button>
+                          </>
+                        )}
                         
                         {/* Indicadores do slide */}
                         {truck.fotos.length > 1 && (
@@ -1367,12 +1395,16 @@ export default function App() {
                       <div className="flex gap-2 overflow-x-auto py-1">
                         <button
                           onClick={() => {
-                            // Simula abrir galeria
-                            setUploadedPhotos(prev => [
-                              ...prev,
-                              'https://images.unsplash.com/photo-1591768793355-74d7189607f7?auto=format&fit=crop&w=800&q=80'
-                            ]);
-                            triggerPushToast('Simulação de Galeria 📸', 'Foto adicionada via Expo ImagePicker.');
+                            // Simula abrir galeria com fotos de caminhões variadas
+                            const mockPhotos = [
+                              'https://images.unsplash.com/photo-1591768793355-74d7189607f7?auto=format&fit=crop&w=800&q=80',
+                              'https://images.unsplash.com/photo-1601584115197-04ecc0da31d7?auto=format&fit=crop&w=800&q=80',
+                              'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80',
+                              'https://images.unsplash.com/photo-1501700490688-43354122474f?auto=format&fit=crop&w=800&q=80'
+                            ];
+                            const nextPhoto = mockPhotos[uploadedPhotos.length % mockPhotos.length];
+                            setUploadedPhotos(prev => [...prev, nextPhoto]);
+                            triggerPushToast('Simulação de Galeria 📸', 'Nova foto de veículo adicionada.');
                           }}
                           className="w-16 h-16 bg-blue-50/50 border border-dashed border-blue-200 rounded-xl flex flex-col items-center justify-center shrink-0 hover:bg-blue-100/50"
                         >
@@ -1735,8 +1767,9 @@ export default function App() {
           </div>
         </section>
 
-        {/* COLUNA DIREITA: DEV DASHBOARD / PANEL */}
-        <section className="flex-1 bg-slate-950 rounded-3xl border border-slate-800 p-5 flex flex-col min-h-[400px] lg:min-h-0 overflow-hidden shadow-2xl">
+        {!hideDevPanel && (
+          /* COLUNA DIREITA: DEV DASHBOARD / PANEL */
+          <section className="flex-1 bg-slate-950 rounded-3xl border border-slate-800 p-5 flex flex-col min-h-[400px] lg:min-h-0 overflow-hidden shadow-2xl">
           
           {/* TABS DO CONSOLE */}
           <div className="flex border-b border-slate-800 shrink-0 pb-2.5 overflow-x-auto gap-1.5">
@@ -2055,7 +2088,8 @@ export default function App() {
             </div>
           )}
 
-        </section>
+          </section>
+        )}
 
       </main>
 
