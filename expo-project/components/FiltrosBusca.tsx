@@ -3,7 +3,14 @@ import { View, Text, TextInput, TouchableOpacity, ScrollView, Modal } from 'reac
 import { Search, SlidersHorizontal, X } from 'lucide-react-native';
 import { useAppStore } from '../lib/store';
 
-const CATEGORIAS = ['truck', 'carreta', 'bitruck', 'implemento'];
+const CATEGORIAS = ['caminhao', 'carreta', 'pecas', 'servicos', 'vagas'];
+const CATEGORIA_LABELS: Record<string, string> = {
+  caminhao: 'Caminhões',
+  carreta: 'Carretas',
+  pecas: 'Peças',
+  servicos: 'Serviços',
+  vagas: 'Vagas/Empregos'
+};
 const ESTADOS = ['SP', 'PR', 'SC', 'RS', 'MG', 'RJ', 'GO', 'BA'];
 const MARCAS = ['Scania', 'Volvo', 'Mercedes-Benz', 'MAN', 'DAF', 'Iveco', 'Volkswagen', 'Ford'];
 
@@ -101,7 +108,7 @@ export const FiltrosBusca: React.FC = () => {
               }`}
             >
               <Text className={`text-[10px] font-black uppercase tracking-widest ${isSelected ? 'text-white' : 'text-slate-600'}`}>
-                {cat}
+                {CATEGORIA_LABELS[cat] || cat}
               </Text>
             </TouchableOpacity>
           );
@@ -137,8 +144,8 @@ export const FiltrosBusca: React.FC = () => {
                         filters.categoria === cat ? 'bg-blue-600 border-blue-600' : 'bg-slate-50 border-slate-200'
                       }`}
                     >
-                      <Text className={`text-xs font-bold uppercase ${filters.categoria === cat ? 'text-white' : 'text-slate-600'}`}>
-                        {cat}
+                      <Text className={`text-xs font-bold ${filters.categoria === cat ? 'text-white' : 'text-slate-600'}`}>
+                        {CATEGORIA_LABELS[cat] || cat}
                       </Text>
                     </TouchableOpacity>
                   ))}
@@ -209,6 +216,34 @@ export const FiltrosBusca: React.FC = () => {
                       className="text-slate-800 text-sm font-bold outline-none mt-0.5"
                     />
                   </View>
+                </View>
+              </View>
+
+              {/* Ordenação */}
+              <View className="mb-5">
+                <Text className="text-sm font-bold text-slate-800 mb-2.5">Ordenar por</Text>
+                <View className="flex-row flex-wrap gap-2">
+                  {[
+                    { key: 'recentes', label: 'Mais Recentes 📅' },
+                    { key: 'preco_asc', label: 'Menor Preço 💰' },
+                    { key: 'preco_desc', label: 'Maior Preço 📈' },
+                    { key: 'km_asc', label: 'Menor KM 🛣️' }
+                  ].map((item) => {
+                    const isSelected = (filters.orderBy || 'recentes') === item.key;
+                    return (
+                      <TouchableOpacity
+                        key={item.key}
+                        onPress={() => setFilters({ orderBy: item.key })}
+                        className={`px-3.5 py-2 rounded-xl border active:scale-95 transition-all ${
+                          isSelected ? 'bg-blue-600 border-blue-600 text-white' : 'bg-slate-50 border-slate-200'
+                        }`}
+                      >
+                        <Text className={`text-xs font-extrabold ${isSelected ? 'text-white' : 'text-slate-600'}`}>
+                          {item.label}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
                 </View>
               </View>
             </ScrollView>

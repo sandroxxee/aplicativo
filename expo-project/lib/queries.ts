@@ -13,19 +13,25 @@ export interface Anuncio {
   cor: string;
   motor: string;
   cambio: string;
-  categoria: string; // truck, carreta, bitruck, implemento
+  categoria: string; // caminhao, carreta, pecas, servicos, vagas
   estado: string;
   cidade: string;
-  status: 'pending' | 'approved' | 'expired';
+  status: 'pending' | 'approved' | 'expired' | 'rejected';
   fotos: string[];
   telefone_whatsapp: string;
   user_id: string;
   created_at: string;
   updated_at: string;
   verificado?: boolean;
+  
+  // Propriedades opcionais para Peças, Serviços e Vagas
+  condicao?: 'novo' | 'usado'; 
+  compatibilidade?: string;
+  requisitos?: string;
+  denuncias?: number;
 }
 
-// Hook para buscar anúncios com filtros e busca textuale
+// Hook para buscar anúncios com filtros, busca textual e ordenação ordenada
 export function useAnuncios(filters: {
   categoria?: string;
   marca?: string;
@@ -33,6 +39,7 @@ export function useAnuncios(filters: {
   precoMin?: string;
   precoMax?: string;
   busca?: string;
+  orderBy?: string; // preco_asc, preco_desc, km_asc, recentes
 }) {
   return useQuery<Anuncio[]>({
     queryKey: ['anuncios', filters],
@@ -40,8 +47,7 @@ export function useAnuncios(filters: {
       let query = supabase
         .from('anuncios')
         .select('*')
-        .eq('status', 'approved')
-        .order('created_at', { ascending: false });
+        .eq('status', 'approved');
 
       if (filters.categoria) {
         query = query.eq('categoria', filters.categoria);
@@ -60,6 +66,17 @@ export function useAnuncios(filters: {
       }
       if (filters.busca) {
         query = query.or(`titulo.ilike.%${filters.busca}%,modelo.ilike.%${filters.busca}%,marca.ilike.%${filters.busca}%`);
+      }
+
+      // Configuração de Ordenação
+      if (filters.orderBy === 'preco_asc') {
+        query = query.order('preco', { ascending: true });
+      } else if (filters.orderBy === 'preco_desc') {
+        query = query.order('preco', { ascending: false });
+      } else if (filters.orderBy === 'km_asc') {
+        query = query.order('km', { ascending: true });
+      } else {
+        query = query.order('created_at', { ascending: false });
       }
 
       const { data, error } = await query;
@@ -86,7 +103,7 @@ export function useAnuncios(filters: {
             cor: t.cor || 'Branco',
             motor: t.motor || '',
             cambio: t.cambio || '',
-            categoria: t.carroceria?.toLowerCase().includes('carreta') ? 'carreta' : 'truck',
+            categoria: t.carroceria?.toLowerCase().includes('carreta') ? 'carreta' : 'caminhao',
             estado: t.estado,
             cidade: t.cidade,
             status: 'approved',
@@ -145,12 +162,29 @@ export function useMeusAnuncios(userId?: string) {
   });
 }
 
-// Hook para criar um anúncio
+// Hook para criar um anúncio com detecção de anúncios duplicados
 export function useCriarAnuncio() {
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (novoAnuncio: Omit<Anuncio, 'id' | 'created_at' | 'updated_at' | 'status'>) => {
+      // 1. Checa duplicidade do mesmo usuário para o mesmo caminhão/peça
+      const { data: existentes, error: checkError } = await supabase
+        .from('anuncios')
+        .select('id')
+        .eq('user_id', novoAnuncio.user_id)
+        .eq('marca', novoAnuncio.marca)
+        .eq('modelo', novoAnuncio.modelo)
+        .eq('ano', novoAnuncio.ano)
+        .eq('preco', novoAnuncio.preco)
+        .in('status', ['approved', 'pending']);
+
+      if (checkError) throw checkError;
+
+      if (existentes && existentes.length > 0) {
+        throw new Error('DUPLICATE_AD');
+      }
+
       const { data, error } = await supabase
         .from('anuncios')
         .insert([{ ...novoAnuncio, status: 'pending' }])
@@ -162,6 +196,83 @@ export function useCriarAnuncio() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['anuncios'] });
+    },
+  });
+}
+
+// Hook para buscar anúncios pendentes para moderação (exclusivo para Admins)
+export function useAnunciosPendentes() {
+  return useQuery<Anuncio[]>({
+    queryKey: ['anuncios-pendentes'],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('anuncios')
+        .select('*')
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false });
+
+      if (error) throw error;
+      return data as Anuncio[];
+    },
+  });
+}
+
+// Hook para o Administrador aprovar ou rejeitar anúncios pendentes
+export function useModerarAnuncio() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, status }: { id: string; status: 'approved' | 'rejected' }) => {
+      const { data, error } = await supabase
+        .from('anuncios')
+        .update({ status })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return data as Anuncio;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['anuncios'] });
+      queryClient.invalidateQueries({ queryKey: ['anuncios-pendentes'] });
+    },
+  });
+}
+
+// Hook para denunciar anúncio suspeito (se atingir 3 denúncias, vai para revisão automática)
+export function useReportarAnuncio() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ id, motivo }: { id: string; motivo: string }) => {
+      const { data: anuncio, error: fetchError } = await supabase
+        .from('anuncios')
+        .select('denuncias')
+        .eq('id', id)
+        .single();
+
+      if (fetchError) throw fetchError;
+
+      const count = (anuncio?.denuncias || 0) + 1;
+      const novoStatus = count >= 3 ? 'pending' : 'approved'; // Volta para pendente se tiver muitas denúncias
+
+      const { data, error } = await supabase
+        .from('anuncios')
+        .update({ 
+          denuncias: count,
+          status: novoStatus
+        })
+        .eq('id', id)
+        .select()
+        .single();
+
+      if (error) throw error;
+      return { data, autoModerated: count >= 3 };
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['anuncios'] });
+      queryClient.invalidateQueries({ queryKey: ['anuncio'] });
     },
   });
 }

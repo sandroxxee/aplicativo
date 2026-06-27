@@ -8,7 +8,14 @@ import { useAppStore } from '../../lib/store';
 import { useCriarAnuncio } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 
-const CATEGORIAS = ['truck', 'carreta', 'bitruck', 'implemento'];
+const CATEGORIAS = ['caminhao', 'carreta', 'pecas', 'servicos', 'vagas'];
+const CATEGORIA_LABELS: Record<string, string> = {
+  caminhao: 'Caminhão',
+  carreta: 'Carreta',
+  pecas: 'Peças',
+  servicos: 'Serviço',
+  vagas: 'Vagas/Frete'
+};
 const MARCAS = ['Scania', 'Volvo', 'Mercedes-Benz', 'MAN', 'DAF', 'Iveco', 'Volkswagen', 'Ford'];
 
 export default function AnunciarScreen() {
@@ -16,7 +23,7 @@ export default function AnunciarScreen() {
   const { user } = useAppStore();
   const criarAnuncioMutation = useCriarAnuncio();
 
-  const [categoria, setCategoria] = useState('');
+  const [categoria, setCategoria] = useState('caminhao');
   const [marca, setMarca] = useState('');
   const [modelo, setModelo] = useState('');
   const [ano, setAno] = useState('');
@@ -31,6 +38,11 @@ export default function AnunciarScreen() {
   const [telefone, setTelefone] = useState(user?.telefone || '');
   const [fotos, setFotos] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
+
+  // Novos estados opcionais para Peças, Serviços e Vagas
+  const [condicao, setCondicao] = useState<'novo' | 'usado'>('usado');
+  const [compatibilidade, setCompatibilidade] = useState('');
+  const [requisitos, setRequisitos] = useState('');
 
   const [processandoImagens, setProcessandoImagens] = useState(false);
 
@@ -71,7 +83,6 @@ export default function AnunciarScreen() {
       setProcessandoImagens(true);
       try {
         const uris = resultado.assets.map(asset => asset.uri);
-        // Processa e otimiza todas as fotos em paralelo
         const processadas = await Promise.all(uris.map(uri => compressImage(uri)));
         setFotos([...fotos, ...processadas]);
       } catch (err) {
@@ -86,7 +97,6 @@ export default function AnunciarScreen() {
     setFotos(fotos.filter((_, idx) => idx !== index));
   };
 
-  // Simulação de upload das imagens para o Supabase Storage Bucket 'fotos-anuncios'
   const uploadImagensSupabase = async (uris: string[]): Promise<string[]> => {
     const urls: string[] = [];
     
@@ -95,7 +105,6 @@ export default function AnunciarScreen() {
       const filePath = `anuncios/${fileName}`;
 
       try {
-        // No React Native, convertemos a URI local em Blob antes de subir
         const resposta = await fetch(uri);
         const blob = await resposta.blob();
 
@@ -115,7 +124,6 @@ export default function AnunciarScreen() {
         urls.push(publicUrl);
       } catch (err) {
         console.log('Erro ao fazer upload da imagem:', err);
-        // Fallback para imagem placeholder caso ocorra erro no upload
         urls.push('https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80');
       }
     }
@@ -131,26 +139,33 @@ export default function AnunciarScreen() {
       return;
     }
 
-    if (!categoria || !marca || !modelo || !ano || !preco || !estado || !cidade || !telefone) {
-      Alert.alert('Campos obrigatórios', 'Por favor, preencha Categoria, Marca, Modelo, Ano, Preço, Estado, Cidade e Telefone.');
-      return;
+    const isVeh = categoria === 'caminhao' || categoria === 'carreta';
+
+    if (isVeh) {
+      if (!categoria || !marca || !modelo || !ano || !preco || !estado || !cidade || !telefone) {
+        Alert.alert('Campos obrigatórios', 'Por favor, preencha Categoria, Marca, Modelo, Ano, Preço, Estado, Cidade e Telefone.');
+        return;
+      }
+    } else {
+      if (!categoria || !modelo || !preco || !estado || !cidade || !telefone) {
+        Alert.alert('Campos obrigatórios', 'Por favor, preencha Categoria, Título/Modelo, Preço, Estado, Cidade e Telefone.');
+        return;
+      }
     }
 
     setLoading(true);
     try {
-      // 1. Upload de imagens para o Supabase Storage
       const fotosUrls = fotos.length > 0 
         ? await uploadImagensSupabase(fotos) 
         : ['https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=800&q=80'];
 
-      // 2. Salva anúncio no banco com status 'pending' (aguardando aprovação)
       await criarAnuncioMutation.mutateAsync({
-        titulo: `${marca} ${modelo} ${ano}`,
+        titulo: isVeh ? `${marca} ${modelo} ${ano}` : `${modelo}`,
         descricao,
         preco: parseFloat(preco),
-        marca,
+        marca: isVeh ? marca : (CATEGORIA_LABELS[categoria] || 'Outros'),
         modelo,
-        ano: parseInt(ano),
+        ano: ano ? parseInt(ano) : new Date().getFullYear(),
         km: km ? parseInt(km) : 0,
         cor,
         motor,
@@ -161,6 +176,9 @@ export default function AnunciarScreen() {
         fotos: fotosUrls,
         telefone_whatsapp: telefone,
         user_id: user.id,
+        condicao: categoria === 'pecas' ? condicao : undefined,
+        compatibilidade: categoria === 'pecas' ? compatibilidade : undefined,
+        requisitos: categoria === 'vagas' ? requisitos : undefined,
       });
 
       Alert.alert(
@@ -169,7 +187,14 @@ export default function AnunciarScreen() {
         [{ text: 'Ver Meus Anúncios', onPress: () => router.replace('/(tabs)/conta') }]
       );
     } catch (error: any) {
-      Alert.alert('Erro ao publicar', error.message || 'Não foi possível salvar o anúncio.');
+      if (error.message === 'DUPLICATE_AD') {
+        Alert.alert(
+          'Anúncio Duplicado 🚫',
+          'Você já cadastrou um anúncio idêntico (mesma marca, modelo, ano e preço). Para evitar fraudes e poluição do feed, anúncios repetidos são proibidos no portal.'
+        );
+      } else {
+        Alert.alert('Erro ao publicar', error.message || 'Não foi possível salvar o anúncio.');
+      }
     } finally {
       setLoading(false);
     }
@@ -186,8 +211,8 @@ export default function AnunciarScreen() {
       <View className="px-5 space-y-4">
         {/* Bloco de Fotos */}
         <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm">
-          <Text className="text-xs font-black text-slate-900 mb-1">Fotos do Veículo ({fotos.length}/10)</Text>
-          <Text className="text-[10px] text-slate-400 font-semibold mb-3">Envie até 10 fotos reais. A primeira será a de capa.</Text>
+          <Text className="text-xs font-black text-slate-900 mb-1">Fotos do Anúncio ({fotos.length}/10)</Text>
+          <Text className="text-[10px] text-slate-400 font-semibold mb-3">Envie fotos reais. A primeira será a principal de capa.</Text>
           
           <ScrollView horizontal showsHorizontalScrollIndicator={false} className="flex-row">
             <TouchableOpacity
@@ -233,85 +258,187 @@ export default function AnunciarScreen() {
           {/* Categoria */}
           <View>
             <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-2">Categoria *</Text>
-            <View className="flex-row space-x-2">
+            <View className="flex-row flex-wrap gap-2">
               {CATEGORIAS.map((cat) => (
                 <TouchableOpacity
                   activeOpacity={0.8}
                   key={cat}
                   onPress={() => setCategoria(cat)}
-                  className={`flex-1 py-3 rounded-2xl border items-center shadow-sm ${
+                  className={`px-4 py-2.5 rounded-2xl border items-center shadow-sm ${
                     categoria === cat ? 'bg-blue-600 border-blue-600' : 'bg-slate-50 border-slate-200/80'
                   }`}
                 >
-                  <Text className={`text-[10px] font-black uppercase tracking-wider ${categoria === cat ? 'text-white' : 'text-slate-600'}`}>
-                    {cat}
+                  <Text className={`text-[9px] font-black uppercase tracking-widest ${categoria === cat ? 'text-white' : 'text-slate-600'}`}>
+                    {CATEGORIA_LABELS[cat] || cat}
                   </Text>
                 </TouchableOpacity>
               ))}
             </View>
           </View>
 
-          {/* Marca e Modelo */}
-          <View className="flex-row space-x-3">
-            <View className="flex-1">
-              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Marca *</Text>
-              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
-                <TextInput
-                  value={marca}
-                  onChangeText={setMarca}
-                  placeholder="Ex: Scania"
-                  placeholderTextColor="#cbd5e1"
-                  className="text-slate-800 text-sm font-semibold outline-none"
-                />
+          {/* Marca e Modelo (Veículos) */}
+          {(categoria === 'caminhao' || categoria === 'carreta') && (
+            <>
+              <View className="flex-row space-x-3">
+                <View className="flex-1">
+                  <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Marca *</Text>
+                  <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                    <TextInput
+                      value={marca}
+                      onChangeText={setMarca}
+                      placeholder="Ex: Scania"
+                      placeholderTextColor="#cbd5e1"
+                      className="text-slate-800 text-sm font-semibold outline-none"
+                    />
+                  </View>
+                </View>
+                <View className="flex-1">
+                  <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Modelo *</Text>
+                  <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                    <TextInput
+                      value={modelo}
+                      onChangeText={setModelo}
+                      placeholder="Ex: R 450"
+                      placeholderTextColor="#cbd5e1"
+                      className="text-slate-800 text-sm font-semibold outline-none"
+                    />
+                  </View>
+                </View>
               </View>
-            </View>
-            <View className="flex-1">
-              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Modelo *</Text>
+
+              <View className="flex-row space-x-3">
+                <View className="flex-1">
+                  <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Ano Modelo *</Text>
+                  <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                    <TextInput
+                      value={ano}
+                      onChangeText={setAno}
+                      placeholder="Ex: 2018"
+                      placeholderTextColor="#cbd5e1"
+                      keyboardType="numeric"
+                      className="text-slate-800 text-sm font-semibold outline-none"
+                    />
+                  </View>
+                </View>
+                <View className="flex-1">
+                  <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">KM Rodados *</Text>
+                  <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                    <TextInput
+                      value={km}
+                      onChangeText={setKm}
+                      placeholder="Ex: 345000"
+                      placeholderTextColor="#cbd5e1"
+                      keyboardType="numeric"
+                      className="text-slate-800 text-sm font-semibold outline-none"
+                    />
+                  </View>
+                </View>
+              </View>
+            </>
+          )}
+
+          {/* Peças e Acessórios */}
+          {categoria === 'pecas' && (
+            <>
+              <View>
+                <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Título / Nome da Peça *</Text>
+                <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                  <TextInput
+                    value={modelo}
+                    onChangeText={setModelo}
+                    placeholder="Ex: Pneu Michelin 295"
+                    placeholderTextColor="#cbd5e1"
+                    className="text-slate-800 text-sm font-semibold outline-none"
+                  />
+                </View>
+              </View>
+
+              <View>
+                <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Condição da Peça *</Text>
+                <View className="flex-row space-x-3.5">
+                  {['novo', 'usado'].map((cond) => (
+                    <TouchableOpacity
+                      key={cond}
+                      onPress={() => setCondicao(cond as any)}
+                      className={`flex-1 py-3 rounded-2xl border items-center shadow-sm ${
+                        condicao === cond ? 'bg-blue-600 border-blue-600' : 'bg-slate-50/50 border-slate-200'
+                      }`}
+                    >
+                      <Text className={`text-[10px] font-black uppercase tracking-wider ${condicao === cond ? 'text-white' : 'text-slate-600'}`}>
+                        {cond === 'novo' ? 'Novo' : 'Usado'}
+                      </Text>
+                    </TouchableOpacity>
+                  ))}
+                </View>
+              </View>
+
+              <View>
+                <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Compatibilidade (Opcional)</Text>
+                <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                  <TextInput
+                    value={compatibilidade}
+                    onChangeText={setCompatibilidade}
+                    placeholder="Ex: Compatível com Volvo FH 2015 a 2022"
+                    placeholderTextColor="#cbd5e1"
+                    className="text-slate-800 text-sm font-semibold outline-none"
+                  />
+                </View>
+              </View>
+            </>
+          )}
+
+          {/* Serviços */}
+          {categoria === 'servicos' && (
+            <View>
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Título do Serviço *</Text>
               <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
                   value={modelo}
                   onChangeText={setModelo}
-                  placeholder="Ex: R 450"
+                  placeholder="Ex: Alinhamento de Chassi e Guincho"
                   placeholderTextColor="#cbd5e1"
                   className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
-          </View>
+          )}
 
-          {/* Ano e KM */}
-          <View className="flex-row space-x-3">
-            <View className="flex-1">
-              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Ano Modelo *</Text>
-              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
-                <TextInput
-                  value={ano}
-                  onChangeText={setAno}
-                  placeholder="Ex: 2018"
-                  placeholderTextColor="#cbd5e1"
-                  keyboardType="numeric"
-                  className="text-slate-800 text-sm font-semibold outline-none"
-                />
+          {/* Vagas / Empregos */}
+          {categoria === 'vagas' && (
+            <>
+              <View>
+                <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Cargo da Vaga / Serviço de Carga *</Text>
+                <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                  <TextInput
+                    value={modelo}
+                    onChangeText={setModelo}
+                    placeholder="Ex: Motorista Carreteiro Categoria E"
+                    placeholderTextColor="#cbd5e1"
+                    className="text-slate-800 text-sm font-semibold outline-none"
+                  />
+                </View>
               </View>
-            </View>
-            <View className="flex-1">
-              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">KM Rodados *</Text>
-              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
-                <TextInput
-                  value={km}
-                  onChangeText={setKm}
-                  placeholder="Ex: 345000"
-                  placeholderTextColor="#cbd5e1"
-                  keyboardType="numeric"
-                  className="text-slate-800 text-sm font-semibold outline-none"
-                />
-              </View>
-            </View>
-          </View>
 
-          {/* Preço */}
+              <View>
+                <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Requisitos exigidos</Text>
+                <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                  <TextInput
+                    value={requisitos}
+                    onChangeText={setRequisitos}
+                    placeholder="Ex: CNH E, experiência de 2 anos na carteira"
+                    placeholderTextColor="#cbd5e1"
+                    className="text-slate-800 text-sm font-semibold outline-none"
+                  />
+                </View>
+              </View>
+            </>
+          )}
+
+          {/* Preço (Todos) */}
           <View>
-            <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Preço (R$) *</Text>
+            <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">
+              {categoria === 'vagas' ? 'Salário Oferecido (R$) *' : 'Preço / Valor (R$) *'}
+            </Text>
             <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
               <TextInput
                 value={preco}
@@ -325,50 +452,52 @@ export default function AnunciarScreen() {
           </View>
         </View>
 
-        {/* Informações Mecânicas/Ficha */}
-        <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm space-y-4">
-          <Text className="text-xs font-black text-slate-900 border-b border-slate-50 pb-2.5">Especificações Técnicas</Text>
+        {/* Informações Mecânicas/Ficha (Somente Veículos) */}
+        {(categoria === 'caminhao' || categoria === 'carreta') && (
+          <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm space-y-4">
+            <Text className="text-xs font-black text-slate-900 border-b border-slate-50 pb-2.5">Especificações Técnicas</Text>
 
-          <View className="flex-row space-x-3">
-            <View className="flex-1">
-              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Cor</Text>
-              <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
-                <TextInput
-                  value={cor}
-                  onChangeText={setCor}
-                  placeholder="Ex: Branco"
-                  placeholderTextColor="#cbd5e1"
-                  className="text-slate-800 text-sm font-semibold outline-none"
-                />
+            <View className="flex-row space-x-3">
+              <View className="flex-1">
+                <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Cor</Text>
+                <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                  <TextInput
+                    value={cor}
+                    onChangeText={setCor}
+                    placeholder="Ex: Branco"
+                    placeholderTextColor="#cbd5e1"
+                    className="text-slate-800 text-sm font-semibold outline-none"
+                  />
+                </View>
+              </View>
+              <View className="flex-1">
+                <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Câmbio</Text>
+                <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
+                  <TextInput
+                    value={cambio}
+                    onChangeText={setCambio}
+                    placeholder="Ex: Automático"
+                    placeholderTextColor="#cbd5e1"
+                    className="text-slate-800 text-sm font-semibold outline-none"
+                  />
+                </View>
               </View>
             </View>
-            <View className="flex-1">
-              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Câmbio</Text>
+
+            <View>
+              <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Motorização (Ex: 450 cv)</Text>
               <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
                 <TextInput
-                  value={cambio}
-                  onChangeText={setCambio}
-                  placeholder="Ex: Automático"
+                  value={motor}
+                  onChangeText={setMotor}
+                  placeholder="Ex: 13 Litros 6 Cilindros"
                   placeholderTextColor="#cbd5e1"
                   className="text-slate-800 text-sm font-semibold outline-none"
                 />
               </View>
             </View>
           </View>
-
-          <View>
-            <Text className="text-[10px] font-black text-slate-500 uppercase tracking-wide mb-1.5">Motorização (Ex: 450 cv)</Text>
-            <View className="bg-slate-50/50 border border-slate-200 rounded-2xl px-4 py-3">
-              <TextInput
-                value={motor}
-                onChangeText={setMotor}
-                placeholder="Ex: 13 Litros 6 Cilindros"
-                placeholderTextColor="#cbd5e1"
-                className="text-slate-800 text-sm font-semibold outline-none"
-              />
-            </View>
-          </View>
-        </View>
+        )}
 
         {/* Localização e Contato */}
         <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm space-y-4">
@@ -420,13 +549,13 @@ export default function AnunciarScreen() {
 
         {/* Descrição */}
         <View className="bg-white rounded-3xl p-4 border border-slate-100/70 shadow-sm">
-          <Text className="text-xs font-black text-slate-900 mb-1">Descrição do Veículo</Text>
-          <Text className="text-[10px] text-slate-400 font-semibold mb-3">Escreva sobre histórico, manutenções, pneus, etc.</Text>
+          <Text className="text-xs font-black text-slate-900 mb-1">Descrição Detalhada</Text>
+          <Text className="text-[10px] text-slate-400 font-semibold mb-3">Descreva bem o que está anunciando para vender mais rápido.</Text>
           <View className="bg-slate-50/50 border border-slate-200 rounded-2xl p-4 min-h-[120px]">
             <TextInput
               value={descricao}
               onChangeText={setDescricao}
-              placeholder="Detalhe as qualidades e diferenciais do seu caminhão..."
+              placeholder="Detalhe o estado de conservação, garantias ou condições..."
               placeholderTextColor="#cbd5e1"
               multiline
               numberOfLines={4}

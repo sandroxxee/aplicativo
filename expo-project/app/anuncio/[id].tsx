@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { View, Text, ScrollView, ActivityIndicator, TouchableOpacity, Share, Alert } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ArrowLeft, MapPin, Heart, Share2, Calendar, Gauge, Shield, Hammer } from 'lucide-react-native';
-import { useAnuncio } from '../../lib/queries';
+import { useAnuncio, useReportarAnuncio } from '../../lib/queries';
 import { useAppStore } from '../../lib/store';
 import { GaleriaFotos } from '../../components/GaleriaFotos';
 import { BotaoWhatsApp } from '../../components/BotaoWhatsApp';
@@ -100,6 +100,39 @@ Divulgado via *Caminhões à Venda Mobile* 🌐`;
     } finally {
       setSharingPhoto(false);
     }
+  };
+
+  const reportarAnuncioMutation = useReportarAnuncio();
+
+  const submitReport = async (motivo: string) => {
+    if (!anuncio) return;
+    try {
+      const result = await reportarAnuncioMutation.mutateAsync({ id: anuncio.id, motivo });
+      if (result.autoModerated) {
+        Alert.alert("Agradecemos o aviso! 🎉", "Este anúncio atingiu o limite de denúncias dos motoristas e foi suspenso temporariamente para revisão.", [
+          { text: "Voltar ao Feed", onPress: () => router.replace('/(tabs)') }
+        ]);
+      } else {
+        Alert.alert("Denúncia Enviada! 👍", "Obrigado por ajudar a manter o portal seguro. Nossa equipe vai verificar o anúncio em instantes.");
+      }
+    } catch (err) {
+      Alert.alert("Erro", "Não foi possível registrar sua denúncia.");
+    }
+  };
+
+  const handleReport = () => {
+    if (!anuncio) return;
+    Alert.alert(
+      "Reportar Anúncio",
+      "Qual o motivo da irregularidade deste anúncio?",
+      [
+        { text: "Fraude / Preço Falso 🚫", onPress: () => submitReport("fraude") },
+        { text: "Já foi vendido 🚛", onPress: () => submitReport("vendido") },
+        { text: "Anúncio Duplicado 📋", onPress: () => submitReport("duplicado") },
+        { text: "Outro Motivo ⚠️", onPress: () => submitReport("outro") },
+        { text: "Cancelar", style: "cancel" }
+      ]
+    );
   };
 
   const handleShare = () => {
@@ -276,6 +309,20 @@ Divulgado via *Caminhões à Venda Mobile* 🌐`;
           <Text className="text-sm font-bold text-slate-800 mb-2 border-b border-slate-50 pb-2">Descrição do Anunciante</Text>
           <Text className="text-sm text-slate-600 font-medium leading-relaxed">
             {anuncio.descricao || 'O anunciante preferiu não inserir uma descrição detalhada para este veículo.'}
+          </Text>
+        </View>
+
+        {/* Botão de Denúncia */}
+        <View className="px-5 mt-6 mb-4 items-center">
+          <TouchableOpacity
+            activeOpacity={0.7}
+            onPress={handleReport}
+            className="flex-row items-center space-x-1.5 border border-rose-200 bg-rose-50/20 px-4 py-2.5 rounded-2xl active:bg-rose-55"
+          >
+            <Text className="text-rose-600 font-black text-[10px] uppercase tracking-widest">⚠️ Denunciar Anúncio Suspeito</Text>
+          </TouchableOpacity>
+          <Text className="text-[9px] text-slate-400 font-extrabold mt-3 text-center leading-normal max-w-[280px]">
+            Se você notar qualquer irregularidade, fraude, preço falso ou duplicidade, denuncie. Anúncios com 3 denúncias são retirados do ar automaticamente.
           </Text>
         </View>
       </ScrollView>

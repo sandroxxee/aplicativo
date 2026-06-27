@@ -17,6 +17,7 @@ export interface SearchFilters {
   precoMin: string;
   precoMax: string;
   busca: string;
+  orderBy?: string;
 }
 
 interface AppState {
@@ -49,6 +50,7 @@ const initialFilters: SearchFilters = {
   precoMin: '',
   precoMax: '',
   busca: '',
+  orderBy: 'recentes',
 };
 
 export const useAppStore = create<AppState>((set, get) => ({

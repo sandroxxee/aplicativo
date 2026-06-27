@@ -1,9 +1,9 @@
 import React, { useState } from 'react';
 import { View, Text, ScrollView, Image, TouchableOpacity, Alert, ActivityIndicator, TextInput } from 'react-native';
 import { useRouter } from 'expo-router';
-import { User, Phone, MapPin, Mail, LogOut, CheckCircle, Clock, AlertTriangle, Edit2, Save } from 'lucide-react-native';
+import { User, Phone, MapPin, Mail, LogOut, CheckCircle, Clock, AlertTriangle, Edit2, Save, ShieldAlert, Check, X } from 'lucide-react-native';
 import { useAppStore } from '../../lib/store';
-import { useMeusAnuncios, Anuncio } from '../../lib/queries';
+import { useMeusAnuncios, useAnunciosPendentes, useModerarAnuncio, Anuncio } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 
 export default function ContaScreen() {
@@ -16,6 +16,29 @@ export default function ContaScreen() {
   const [telefone, setTelefone] = useState(user?.telefone || '');
   const [cidade, setCidade] = useState(user?.cidade || '');
   const [saving, setSaving] = useState(false);
+
+  const isAdmin = user?.email?.includes('admin') || user?.email === 'admin@caminhoesavenda.com';
+
+  const { data: pendentes, isLoading: loadingPendentes } = useAnunciosPendentes();
+  const moderarMutation = useModerarAnuncio();
+
+  const handleAprovar = async (id: string) => {
+    try {
+      await moderarMutation.mutateAsync({ id, status: 'approved' });
+      Alert.alert('Sucesso 🎉', 'Anúncio aprovado e publicado com sucesso!');
+    } catch (e) {
+      Alert.alert('Erro', 'Não foi possível aprovar o anúncio.');
+    }
+  };
+
+  const handleReprovar = async (id: string) => {
+    try {
+      await moderarMutation.mutateAsync({ id, status: 'rejected' });
+      Alert.alert('Sucesso ❌', 'Anúncio recusado e removido com sucesso!');
+    } catch (e) {
+      Alert.alert('Erro', 'Não foi possível recusar o anúncio.');
+    }
+  };
 
   const handleLogout = async () => {
     try {
@@ -179,6 +202,65 @@ export default function ContaScreen() {
           </View>
         )}
       </View>
+
+      {/* PAINEL DE MODERAÇÃO (Somente Admins) */}
+      {isAdmin && (
+        <View className="mt-6 px-5">
+          <View className="bg-blue-600/10 border border-blue-200/50 p-4 rounded-3xl mb-4 flex-row items-center space-x-2.5">
+            <ShieldAlert size={18} color="#1877f2" />
+            <View className="flex-1">
+              <Text className="text-blue-800 text-xs font-black uppercase tracking-wider">Painel do Moderador</Text>
+              <Text className="text-[10px] text-blue-600 font-semibold mt-0.5">Aprove ou recuse novos anúncios cadastrados</Text>
+            </View>
+          </View>
+
+          <Text className="text-sm font-black text-slate-900 mb-3.5">Fila de Aprovação ({pendentes?.length || 0})</Text>
+
+          {loadingPendentes ? (
+            <ActivityIndicator size="small" color="#1877f2" className="py-6" />
+          ) : pendentes && pendentes.length === 0 ? (
+            <View className="bg-white p-6 rounded-3xl border border-slate-100/70 items-center justify-center shadow-sm mb-4">
+              <Text className="text-slate-400 font-bold text-xs text-center">Nenhum anúncio aguardando aprovação! 🎉</Text>
+            </View>
+          ) : (
+            <View className="space-y-3 mb-6">
+              {pendentes?.map((anuncio) => (
+                <View key={anuncio.id} className="bg-white p-3.5 rounded-3xl border border-slate-100 flex-row items-center shadow-sm">
+                  <Image
+                    source={{ uri: anuncio.fotos[0] || 'https://images.unsplash.com/photo-1586528116311-ad8dd3c8310d?auto=format&fit=crop&w=200&q=80' }}
+                    className="w-16 h-16 rounded-2xl bg-slate-50 mr-3"
+                  />
+                  <View className="flex-1 mr-2">
+                    <Text className="text-[9px] font-black text-blue-600 uppercase leading-none">{anuncio.marca}</Text>
+                    <Text className="text-xs font-black text-slate-800 tracking-tight mt-1 leading-snug" numberOfLines={1}>
+                      {anuncio.modelo}
+                    </Text>
+                    <Text className="text-xs font-black text-slate-900 mt-1">
+                      {formatPrice(anuncio.preco)}
+                    </Text>
+                  </View>
+                  <View className="flex-row space-x-2">
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => handleAprovar(anuncio.id)}
+                      className="w-9 h-9 bg-emerald-500 rounded-xl items-center justify-center shadow-sm"
+                    >
+                      <Check size={16} color="#ffffff" />
+                    </TouchableOpacity>
+                    <TouchableOpacity
+                      activeOpacity={0.7}
+                      onPress={() => handleReprovar(anuncio.id)}
+                      className="w-9 h-9 bg-rose-500 rounded-xl items-center justify-center shadow-sm"
+                    >
+                      <X size={16} color="#ffffff" />
+                    </TouchableOpacity>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      )}
 
       {/* Lista de anúncios do Usuário */}
       <View className="mt-6 px-5">
