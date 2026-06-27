@@ -30,11 +30,11 @@ export default function FeedScreen() {
           <View className="p-4 space-y-2">
             <View className="h-4 w-1/4 bg-slate-200 rounded animate-pulse" />
             <View className="h-6 w-3/4 bg-slate-200 rounded animate-pulse mt-1" />
-            <div className="flex-row space-x-4 mt-2">
+            <View className="flex-row space-x-4 mt-2">
               <View className="h-4 w-16 bg-slate-200 rounded animate-pulse" />
               <View className="h-4 w-16 bg-slate-200 rounded animate-pulse" />
               <View className="h-4 w-24 bg-slate-200 rounded animate-pulse" />
-            </div>
+            </View>
           </View>
         </View>
       ))}

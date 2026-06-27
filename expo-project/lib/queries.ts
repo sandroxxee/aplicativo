@@ -63,8 +63,46 @@ export function useAnuncios(filters: {
       }
 
       const { data, error } = await query;
+
+      // Se houver dados no Supabase, retorna eles
+      if (data && data.length > 0) {
+        return data as Anuncio[];
+      }
+
+      // FALLBACK: Se o Supabase estiver vazio ou der erro, busca direto na API do Site
+      try {
+        const response = await fetch('https://www.caminhoesavenda.com/api/anuncios');
+        const siteData = await response.json();
+        if (siteData && siteData.trucks) {
+          return siteData.trucks.map((t: any) => ({
+            id: t.id,
+            titulo: t.titulo || `${t.marca} ${t.modelo}`,
+            descricao: t.descricao || 'Anúncio do site oficial.',
+            preco: t.preco || 0,
+            marca: t.marca,
+            modelo: t.modelo,
+            ano: t.ano_modelo || 2020,
+            km: t.quilometragem || 0,
+            cor: t.cor || 'Branco',
+            motor: t.motor || '',
+            cambio: t.cambio || '',
+            categoria: t.carroceria?.toLowerCase().includes('carreta') ? 'carreta' : 'truck',
+            estado: t.estado,
+            cidade: t.cidade,
+            status: 'approved',
+            fotos: t.truck_images?.map((img: any) => img.image_url) || [],
+            telefone_whatsapp: t.whatsapp || '',
+            user_id: 'site',
+            created_at: t.created_at || new Date().toISOString(),
+            updated_at: t.created_at || new Date().toISOString(),
+          }));
+        }
+      } catch (e) {
+        console.error('Erro no fallback do site:', e);
+      }
+
       if (error) throw error;
-      return data as Anuncio[];
+      return [];
     },
     staleTime: 1000 * 60 * 5, // Cache por 5 minutos
   });

@@ -20,7 +20,14 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "package": "com.caminhoesavenda.app"
+      "package": "com.caminhoesavenda.app",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.NOTIFICATIONS",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -32,8 +39,15 @@
         {
           "photosPermission": "Permita que o aplicativo acesse suas fotos para fazer upload das imagens do seu caminhão."
         }
-      ]
+      ],
+      "expo-font"
     ],
-    "scheme": "caminhoesavenda"
+    "scheme": "caminhoesavenda",
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "f8718dc0-e01b-41e7-8627-f295f570ab29"
+      }
+    }
   }
 }

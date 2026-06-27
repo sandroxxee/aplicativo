@@ -27,5 +27,6 @@
     "node_modules",
     "dist",
     "expo-project"
-  ]
+  ],
+  "extends": "expo/tsconfig.base"
 }

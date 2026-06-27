@@ -74,7 +74,7 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
       </View>
 
       {/* Conteúdo */}
-      <div className="p-4">
+      <View className="p-4">
         <Text className="text-xs font-bold text-blue-600 uppercase tracking-wide">
           {anuncio.marca}
         </Text>
@@ -114,7 +114,7 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
             <Share2 size={16} color="#64748b" />
           </TouchableOpacity>
         </View>
-      </div>
+      </View>
     </TouchableOpacity>
   );
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { supabase } from './supabase';
 import {
   Truck,
   Heart,
@@ -470,35 +471,114 @@ export default function App() {
     }, 1500);
   };
 
-  const handleApproveTruck = (id: string) => {
-    setTrucks(prev => prev.map(t => t.id === id ? { ...t, status: 'approved' } : t));
-    
-    const target = trucks.find(t => t.id === id);
-    if (target) {
-      triggerPushToast(
-        'Anúncio Aprovado! ✅',
-        `O caminhão ${target.marca} ${target.modelo} foi aprovado e agora está público no Feed.`
-      );
+  // --- EFEITO PARA CARREGAR DADOS DO SUPABASE REAL ---
+  useEffect(() => {
+    fetchTrucks();
+  }, []);
 
-      // Adiciona notificação
-      const approveNotif = {
-        id: `notif-app-${Date.now()}`,
-        type: 'approved' as const,
-        title: 'Anúncio Publicado! ✅',
-        body: `Seu anúncio do ${target.modelo} foi aprovado e já está público na plataforma.`,
-        date: 'Agora',
-        read: false
-      };
-      setNotifications(prev => [approveNotif, ...prev]);
+  // --- FUNÇÃO PARA PUXAR ANÚNCIOS DO SITE REAL ---
+  const fetchAdsFromSite = async () => {
+    setRefreshing(true);
+    try {
+      const useProxy = typeof window !== 'undefined' && 
+        (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+      const url = useProxy 
+        ? '/api-proxy/api/anuncios' 
+        : 'https://www.caminhoesavenda.com/api/anuncios';
+      const response = await fetch(url);
+      const data = await response.json();
+
+      if (data && data.trucks) {
+        // Mapeia o formato do site para o formato do nosso App
+        const mappedTrucks: TruckType[] = data.trucks.map((t: any) => ({
+          id: t.id,
+          titulo: t.titulo || `${t.marca} ${t.modelo}`,
+          descricao: t.descricao || 'Anúncio vindo do site oficial.',
+          preco: t.preco || 0,
+          marca: t.marca,
+          modelo: t.modelo,
+          ano: t.ano_modelo || t.ano_fabricacao || 2020,
+          km: t.quilometragem || 0,
+          cor: t.cor || 'Não informada',
+          motor: t.motor || 'Padrão',
+          cambio: t.cambio || 'Padrão',
+          categoria: t.carroceria?.toLowerCase().includes('carreta') ? 'carreta' : 'truck',
+          estado: t.estado,
+          cidade: t.cidade,
+          status: 'approved',
+          fotos: t.truck_images?.map((img: any) => img.image_url) || [],
+          telefone_whatsapp: t.whatsapp || '',
+          verificado: t.destaque || false,
+          user_id: 'site-import',
+          created_at: t.created_at || new Date().toISOString()
+        }));
+
+        setTrucks(mappedTrucks);
+        triggerPushToast('Site Sincronizado! 🌐', `${mappedTrucks.length} anúncios importados do site.`);
+      }
+    } catch (err: any) {
+      console.error('Erro ao buscar do site:', err);
+      triggerPushToast('Erro no Site ❌', 'Não foi possível ler os anúncios de caminhoesavenda.com');
+    } finally {
+      setRefreshing(false);
     }
   };
 
-  const handleDeleteTruck = (id: string) => {
-    setTrucks(prev => prev.filter(t => t.id !== id));
-    triggerPushToast(
-      'Anúncio Excluído 🗑️',
-      'O anúncio foi removido permanentemente do banco Supabase.'
-    );
+  const fetchTrucks = async () => {
+    setRefreshing(true);
+    try {
+      const { data, error } = await supabase
+        .from('anuncios')
+        .select('*')
+        .order('created_at', { ascending: false });
+
+      if (error) {
+        console.error('Erro Supabase:', error);
+        await fetchAdsFromSite(); // Tenta o site como fallback
+        return;
+      }
+
+      if (data && data.length > 0) {
+        setTrucks(data);
+        triggerPushToast('Dados Sincronizados ✅', `${data.length} anúncios carregados.`);
+      } else {
+        // Se o banco estiver vazio, tenta carregar do site automaticamente
+        await fetchAdsFromSite();
+      }
+    } catch (err: any) {
+      triggerPushToast('Erro Fatal 💀', err.message);
+      await fetchAdsFromSite();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
+  const handleApproveTruck = async (id: string) => {
+    const { error } = await supabase
+      .from('anuncios')
+      .update({ status: 'approved' })
+      .eq('id', id);
+
+    if (!error) {
+      setTrucks(prev => prev.map(t => t.id === id ? { ...t, status: 'approved' } : t));
+      triggerPushToast('Anúncio Aprovado! ✅', 'O anúncio agora está público no Feed.');
+    } else {
+      alert('Erro ao aprovar: ' + error.message);
+    }
+  };
+
+  const handleDeleteTruck = async (id: string) => {
+    if (!confirm('Tem certeza que deseja excluir este anúncio?')) return;
+
+    const { error } = await supabase
+      .from('anuncios')
+      .delete()
+      .eq('id', id);
+
+    if (!error) {
+      setTrucks(prev => prev.filter(t => t.id !== id));
+      triggerPushToast('Anúncio Excluído 🗑️', 'O registro foi removido do Supabase.');
+    }
   };
 
   const handleResetDatabase = () => {
@@ -1767,7 +1847,21 @@ export default function App() {
                   </span>
                   <p className="text-xs text-slate-400 font-medium mt-0.5">Monitore os registros inseridos pelo app mobile e controle o status de aprovação.</p>
                 </div>
-                <div className="flex gap-2 w-full sm:w-auto">
+                  <div className="flex gap-2 w-full sm:w-auto">
+                  <button
+                    onClick={fetchAdsFromSite}
+                    className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center justify-center space-x-2 shadow-sm transition-colors"
+                  >
+                    <RefreshCw size={12} />
+                    <span>Importar do Site</span>
+                  </button>
+                  <button
+                    onClick={fetchTrucks}
+                    className="flex-1 sm:flex-none bg-slate-800 hover:bg-slate-700 text-white font-black text-xs px-4 py-2.5 rounded-xl flex items-center justify-center space-x-2 shadow-sm transition-colors"
+                  >
+                    <RefreshCw size={12} />
+                    <span>Sincronizar Supabase</span>
+                  </button>
                   <button
                     onClick={handleGenerateAIListing}
                     disabled={generatingAI}

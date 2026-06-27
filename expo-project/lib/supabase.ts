@@ -6,10 +6,10 @@ const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL || 'https://tvkqoeyhsyn
 const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY || 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InR2a3FvZXloc3ludmVocnB2dG14Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzg4Mzg2MzEsImV4cCI6MjA5NDQxNDYzMX0.mwAr-XUkAvmTumeu5JLAVwR0V4AsrSDpAIxsoYWdOtk';
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
-  autenticação: {
-    Armazenamento: AsyncStorage,
+  auth: {
+    storage: AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    detectarSessãoNaURL: falso,
+    detectSessionInUrl: false,
   },
 });
