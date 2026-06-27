@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Image, ActivityIndicator } from 'react-native';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, Alert, Image, ActivityIndicator, Linking } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Camera, Plus, Trash2, Check, ArrowRight } from 'lucide-react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as ImageManipulator from 'expo-image-manipulator';
 import { useAppStore } from '../../lib/store';
-import { useCriarAnuncio } from '../../lib/queries';
+import { useCriarAnuncio, useMeusAnuncios } from '../../lib/queries';
 import { supabase } from '../../lib/supabase';
 
 const CATEGORIAS = ['caminhao', 'carreta', 'pecas', 'servicos', 'vagas'];
@@ -22,6 +22,7 @@ export default function AnunciarScreen() {
   const router = useRouter();
   const { user } = useAppStore();
   const criarAnuncioMutation = useCriarAnuncio();
+  const { data: meusAnuncios } = useMeusAnuncios(user?.id);
 
   const [categoria, setCategoria] = useState('caminhao');
   const [marca, setMarca] = useState('');
@@ -136,6 +137,25 @@ export default function AnunciarScreen() {
       Alert.alert('Login necessário', 'Você precisa estar logado para publicar um anúncio.', [
         { text: 'Fazer Login', onPress: () => router.push('/(auth)/login') }
       ]);
+      return;
+    }
+
+    // Validação de limite de anúncios grátis (Lojista Premium)
+    const isPremiumUser = user?.email?.includes('admin') || user?.email?.includes('premium') || user?.email === 'admin@caminhoesavenda.com';
+    const totalAnunciosAtivos = meusAnuncios ? meusAnuncios.filter(a => a.status === 'approved' || a.status === 'pending').length : 0;
+
+    if (totalAnunciosAtivos >= 1 && !isPremiumUser) {
+      Alert.alert(
+        "Limite de Anúncio Grátis Atingido 🚀",
+        "Você já possui um anúncio ativo no plano gratuito. Deseja assinar nosso plano Lojista ilimitado para cadastrar mais caminhões? Fale conosco pelo WhatsApp!",
+        [
+          { text: "Falar com Suporte 💬", onPress: () => {
+              Linking.openURL("https://wa.me/5541999998888?text=Olá,%20gostaria%20de%20assinar%20o%20plano%20Lojista%20para%20anunciar%20mais%20caminhões!");
+            } 
+          },
+          { text: "Entendido", style: "cancel" }
+        ]
+      );
       return;
     }
 

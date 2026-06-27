@@ -49,11 +49,15 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
 
   const catStyle = getCategoryStyle(anuncio.categoria);
 
+  const cardBorderClass = anuncio.destaque 
+    ? "border-amber-400/80 bg-amber-50/5 shadow-md shadow-amber-500/10" 
+    : "border-slate-100/70 shadow-md shadow-slate-200/50";
+
   return (
     <TouchableOpacity
       activeOpacity={0.9}
       onPress={onPress}
-      className="bg-white rounded-3xl overflow-hidden mb-5 border border-slate-100/70 shadow-md shadow-slate-200/50"
+      className={`bg-white rounded-3xl overflow-hidden mb-5 border ${cardBorderClass}`}
       accessibilityLabel={`Anúncio de ${anuncio.marca} ${anuncio.modelo}, preço: ${formatPrice(anuncio.preco)}`}
     >
       {/* Imagem do veículo */}
@@ -64,13 +68,20 @@ export const AnuncioCard: React.FC<AnuncioCardProps> = ({ anuncio, onPress }) =>
           resizeMode="cover"
         />
 
-        {/* Badge Verificado */}
-        {anuncio.verificado && (
-          <View className="absolute top-3.5 left-3.5 bg-blue-600 px-3 py-1 rounded-full shadow-md flex-row items-center space-x-1">
-            <ShieldCheck size={11} color="#ffffff" />
-            <Text className="text-[9px] font-black text-white uppercase tracking-widest">Verificado</Text>
-          </View>
-        )}
+        {/* Badges Container Flutuantes */}
+        <View className="absolute top-3.5 left-3.5 flex-row space-x-1.5">
+          {anuncio.verificado && (
+            <View className="bg-blue-600 px-3 py-1 rounded-full shadow-md flex-row items-center space-x-1">
+              <ShieldCheck size={11} color="#ffffff" />
+              <Text className="text-[9px] font-black text-white uppercase tracking-widest">Verificado</Text>
+            </View>
+          )}
+          {anuncio.destaque && (
+            <View className="bg-amber-500 px-3 py-1 rounded-full shadow-md">
+              <Text className="text-[9px] font-black text-white uppercase tracking-widest">🌟 Destaque</Text>
+            </View>
+          )}
+        </View>
 
         {/* Badge Categoria */}
         <View className={`absolute bottom-3.5 left-3.5 ${catStyle.bg} px-3 py-1 rounded-lg shadow-sm`}>

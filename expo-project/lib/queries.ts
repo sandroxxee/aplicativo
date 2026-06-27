@@ -68,7 +68,10 @@ export function useAnuncios(filters: {
         query = query.or(`titulo.ilike.%${filters.busca}%,modelo.ilike.%${filters.busca}%,marca.ilike.%${filters.busca}%`);
       }
 
-      // Configuração de Ordenação
+      // Força anúncios em Destaque no topo primeiro
+      query = query.order('destaque', { ascending: false });
+
+      // Configuração de Ordenação secundária
       if (filters.orderBy === 'preco_asc') {
         query = query.order('preco', { ascending: true });
       } else if (filters.orderBy === 'preco_desc') {
